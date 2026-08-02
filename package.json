@@ -1,0 +1,102 @@
+{
+  "name": "profy-glitch",
+  "version": "4.1.0",
+  "description": "Profy Glitch — 6 AI providers, 1 local server, no API keys. Built by Kafeero Proferious.",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://proximamcp.in",
+  "author": "Kafeero Proferious <kafeero@proximamcp.in>",
+  "keywords": [
+    "mcp",
+    "ai",
+    "chatgpt",
+    "claude",
+    "gemini",
+    "perplexity",
+    "multi-ai",
+    "electron"
+  ],
+  "type": "module",
+  "main": "electron/main-v2.cjs",
+  "bin": {
+    "profy": "./cli/profy-cli.cjs"
+  },
+  "scripts": {
+    "start": "electron .",
+    "mcp": "node src/mcp-server-v3.js",
+    "cli": "node cli/profy-cli.cjs",
+    "build": "electron-builder --linux deb --x64",
+    "build:installer": "electron-builder --win --x64 -c.win.target=nsis",
+    "build:linux": "electron-builder --linux deb --x64"
+  },
+  "build": {
+    "appId": "com.profy.app",
+    "productName": "Profy Glitch",
+    "copyright": "Copyright © 2026 Profy Glitch",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "cli/**/*",
+      "sdk/**/*",
+      "assets/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/**/*",
+      "cli/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/profy-icon.png",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/profy-icon.png",
+      "category": "Network",
+      "maintainer": "Kafeero Proferious <kafeero@proximamcp.in>",
+      "desktop": {
+        "Name": "Profy Glitch",
+        "Comment": "6 AI providers, 1 local server, no API keys",
+        "Categories": "Network;Utility;"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Profy Glitch"
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "ws": "^8.20.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "http-server": "^14.1.1"
+  },
+  "productName": "Profy Glitch"
+}
