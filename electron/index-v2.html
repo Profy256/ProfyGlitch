@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="author" content="Kafeero Proferious">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profy Glitch</title>
+    <link rel="icon" href="../assets/favicon.ico" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           Profy Glitch — flat dark palette (Material 3 style tokens)
+           No gradients: solid surfaces + one warm accent.
+           ============================================================ */
+        :root {
+            --background: #131313;
+            --surface: #131313;
+            --surface-lowest: #0e0e0e;
+            --surface-low: #1c1b1b;
+            --surface-container: #201f1f;
+            --surface-high: #2a2a2a;
+            --surface-highest: #353534;
+
+            --primary: #ffb3ad;
+            --on-primary: #68000a;
+            --primary-container: #ff5451;
+            --on-primary-container: #5c0008;
+            --primary-fixed: #ffdad7;
+
+            --secondary: #ffb4ac;
+            --tertiary: #69d8d4;
+            --on-tertiary: #003736;
+            --tertiary-container: #24a09d;
+
+            --error: #ffb4ab;
+            --error-container: #93000a;
+            --on-error-container: #ffdad6;
+
+            --on-surface: #e5e2e1;
+            --on-surface-variant: #e4beba;
+            --outline: #ab8986;
+            --outline-variant: #5b403e;
+
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--background);
+            color: var(--on-surface);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        ::selection {
+            background: rgba(255, 179, 173, 0.3);
+            color: var(--primary-fixed);
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--surface-highest);
+            border-radius: 8px;
+            border: 2px solid var(--background);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--outline-variant);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: var(--surface-lowest);
+            border-bottom: 1px solid var(--outline-variant);
+            -webkit-app-region: drag;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.02em;
+        }
+
+        .app-logo {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+            display: block;
+            border-radius: 10px;
+        }
+
+        .version {
+            background: rgba(255, 179, 173, 0.12);
+            border: 1px solid rgba(255, 179, 173, 0.3);
+            color: var(--primary);
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            -webkit-app-region: no-drag;
+        }
+
+        .header-btn {
+            background: var(--surface-container);
+            border: 1px solid var(--outline-variant);
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--on-surface);
+            cursor: pointer;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .header-btn:hover {
+            background: var(--surface-high);
+            border-color: var(--outline);
+        }
+
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            align-items: center;
+            background: var(--surface-low);
+            padding: 8px 12px;
+            gap: 8px;
+            border-bottom: 1px solid var(--outline-variant);
+        }
+
+        .tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: var(--radius-md);
+            background: var(--surface-container);
+            border: 1px solid transparent;
+            color: var(--on-surface-variant);
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .tab:hover {
+            background: var(--surface-high);
+            color: var(--on-surface);
+        }
+
+        .tab.active {
+            background: rgba(255, 179, 173, 0.12);
+            border-color: rgba(255, 179, 173, 0.4);
+            color: var(--primary);
+        }
+
+        .tab.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .tab-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .tab-icon-img {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            object-fit: contain;
+        }
+
+        .tab-icon.perplexity {
+            background: #20b2aa;
+        }
+
+        .tab-icon.chatgpt {
+            background: #10a37f;
+        }
+
+        .tab-icon.claude {
+            background: #cc785c;
+        }
+
+        .tab-icon.deepseek {
+            background: #4D6BFE;
+        }
+
+        .tab-icon.qwen {
+            background: #615EFC;
+        }
+
+        .tab-icon.gemini {
+            background: #4285f4;
+        }
+
+        .tab-icon.settings {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            font-size: 1.4rem;
+        }
+
+        .tab-icon.settings:hover {
+            transform: scale(1.1) rotate(15deg);
+        }
+
+        .tab-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .tab-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            position: absolute;
+            top: 6px;
+            right: 6px;
+        }
+
+        .tab-status.ready {
+            background: var(--tertiary);
+        }
+
+        .tab-status.loading {
+            background: var(--primary);
+            animation: pulse 1s infinite;
+        }
+
+        .tab-status.offline {
+            background: var(--outline-variant);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .tab-spacer {
+            flex: 1;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Browser Container - Where BrowserView will be displayed */
+        #browser-container {
+            flex: 1;
+            background: var(--background);
+            position: relative;
+        }
+
+        /* Settings Panel */
+        .settings-panel {
+            display: none;
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            background: var(--background);
+        }
+
+        .settings-panel.active {
+            display: block;
+        }
+
+        .settings-section {
+            background: var(--surface-low);
+            border-radius: var(--radius-xl);
+            padding: 28px;
+            margin-bottom: 24px;
+            border: 1px solid var(--outline-variant);
+            transition: border-color 0.2s ease;
+        }
+
+        .settings-section:hover {
+            border-color: var(--outline);
+        }
+
+        .settings-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--on-surface);
+            letter-spacing: -0.01em;
+        }
+
+        .section-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(255, 179, 173, 0.12);
+            border: 1px solid rgba(255, 179, 173, 0.3);
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Provider Cards in Settings */
+        .provider-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .provider-card {
+            background: var(--surface-container);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border: 1px solid var(--outline-variant);
+            transition: all 0.25s ease;
+        }
+
+        .provider-card:hover {
+            border-color: var(--outline);
+        }
+
+        .provider-card.enabled {
+            border-color: rgba(105, 216, 212, 0.45);
+            background: rgba(105, 216, 212, 0.06);
+        }
+
+        .provider-card.disabled {
+            opacity: 0.5;
+        }
+
+        .provider-card-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+        }
+
+        .provider-card-info {
+            flex: 1;
+        }
+
+        .provider-card-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            color: var(--on-surface);
+            letter-spacing: 0.3px;
+        }
+
+        .provider-card-status {
+            font-size: 0.8rem;
+            color: var(--outline);
+        }
+
+        .provider-card-status.ready {
+            color: var(--tertiary);
+        }
+
+        .provider-card-status.not-ready {
+            color: var(--on-surface-variant);
+        }
+
+        .toggle-switch {
+            width: 48px;
+            height: 26px;
+            background: var(--surface-highest);
+            border-radius: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: var(--primary);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: var(--on-surface);
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s, background 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(22px);
+        }
+
+        /* Feature Toggle Row */
+        .feature-toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--surface-container);
+            border-radius: 14px;
+            padding: 18px 20px;
+            border: 1px solid var(--outline-variant);
+            transition: all 0.2s ease;
+        }
+
+        .feature-toggle-row:hover {
+            border-color: var(--outline);
+        }
+
+        .feature-info {
+            flex: 1;
+        }
+
+        .feature-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--on-surface);
+            margin-bottom: 6px;
+        }
+
+        .feature-desc {
+            font-size: 0.85rem;
+            color: var(--on-surface-variant);
+            line-height: 1.4;
+        }
+
+        /* MCP Config */
+        .config-box {
+            background: var(--surface-lowest);
+            border-radius: 14px;
+            padding: 20px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            border: 1px solid var(--outline-variant);
+            font-size: 0.85rem;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .config-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: var(--tertiary);
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--primary);
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            color: var(--on-primary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            filter: brightness(1.1);
+        }
+
+        .copy-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Method Toggle Buttons */
+        .method-btn {
+            background: var(--surface-container);
+            border: 1px solid var(--outline-variant);
+            padding: 10px 20px;
+            border-radius: 10px;
+            color: var(--on-surface-variant);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .method-btn:hover {
+            background: var(--surface-high);
+            color: var(--on-surface);
+        }
+
+        .method-btn.active {
+            background: var(--primary);
+            border-color: transparent;
+            color: var(--on-primary);
+        }
+
+        /* Welcome Panel */
+        .welcome-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 60px 40px;
+            background: var(--background);
+        }
+
+        .welcome-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--primary);
+            letter-spacing: -0.02em;
+        }
+
+        .welcome-subtitle {
+            color: var(--on-surface-variant);
+            font-size: 1rem;
+            margin-bottom: 12px;
+            max-width: 450px;
+            line-height: 1.6;
+        }
+
+        .welcome-sub-light {
+            color: var(--outline);
+            font-size: 0.9rem;
+            display: block;
+            margin-top: 6px;
+        }
+
+        .welcome-divider {
+            width: 80px;
+            height: 1px;
+            background: var(--outline-variant);
+            margin: 40px 0;
+        }
+
+        .welcome-get-started {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--on-surface-variant);
+            margin-bottom: 28px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .welcome-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .welcome-step {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: var(--surface-low);
+            padding: 18px 24px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--outline-variant);
+            text-align: left;
+            transition: all 0.25s ease;
+        }
+
+        .welcome-step:hover {
+            background: var(--surface-container);
+            border-color: rgba(255, 179, 173, 0.35);
+        }
+
+        .welcome-step-num {
+            min-width: 36px;
+            height: 36px;
+            background: rgba(255, 179, 173, 0.12);
+            border: 1px solid rgba(255, 179, 173, 0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--primary);
+        }
+
+        .welcome-step-content {
+            flex: 1;
+        }
+
+        .welcome-step-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+            font-size: 0.95rem;
+            color: var(--on-surface);
+        }
+
+        .welcome-step-desc {
+            font-size: 0.8rem;
+            color: var(--outline);
+            line-height: 1.4;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary);
+            color: var(--on-primary);
+            font-weight: 600;
+            padding: 14px 24px;
+            border-radius: 10px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Browser Controls */
+        .browser-controls {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: var(--surface-lowest);
+            border-bottom: 1px solid var(--outline-variant);
+        }
+
+        .browser-controls.active {
+            display: flex;
+        }
+
+        .browser-ctrl-btn {
+            background: var(--surface-container);
+            border: 1px solid var(--outline-variant);
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            color: var(--on-surface);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .browser-ctrl-btn:hover {
+            background: var(--surface-high);
+            color: var(--primary);
+        }
+
+        .browser-url {
+            flex: 1;
+            background: var(--surface-container);
+            border: 1px solid var(--outline-variant);
+            border-radius: 6px;
+            padding: 6px 12px;
+            color: var(--on-surface-variant);
+            font-size: 0.85rem;
+        }
+
+        .login-status {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .login-status.logged-in {
+            background: rgba(105, 216, 212, 0.15);
+            color: var(--tertiary);
+        }
+
+        .login-status.not-logged-in {
+            background: rgba(228, 190, 186, 0.12);
+            color: var(--on-surface-variant);
+        }
+
+        /* Cookie Login Modal */
+        .cookie-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cookie-modal-overlay.active {
+            display: flex;
+        }
+
+        .cookie-modal {
+            background: var(--surface-low);
+            border: 1px solid var(--outline-variant);
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            width: 600px;
+            max-width: 94vw;
+            /* Never taller than the visible window, so the action buttons are always reachable */
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        /* Everything between header and actions scrolls; header + buttons stay pinned */
+        .cookie-modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .cookie-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex: 0 0 auto;
+        }
+
+        .cookie-modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+        }
+
+        .cookie-modal-close {
+            background: var(--surface-container);
+            border: 1px solid var(--outline-variant);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            color: var(--on-surface);
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.2s;
+        }
+
+        .cookie-modal-close:hover {
+            background: var(--error-container);
+            border-color: var(--error-container);
+            color: var(--on-error-container);
+        }
+
+        .cookie-instructions {
+            background: rgba(255, 179, 173, 0.08);
+            border: 1px solid rgba(255, 179, 173, 0.25);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--on-surface-variant);
+        }
+
+        .cookie-instructions ol {
+            margin: 10px 0 0 20px;
+        }
+
+        .cookie-instructions li {
+            margin: 6px 0;
+        }
+
+        .cookie-instructions code {
+            background: var(--surface-high);
+            color: var(--primary-fixed);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+        }
+
+        .cookie-textarea {
+            width: 100%;
+            height: 200px;
+            min-height: 90px;
+            max-height: 32vh;
+            background: var(--surface-lowest);
+            border: 1px solid var(--outline-variant);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            color: var(--tertiary);
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85rem;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+
+        .cookie-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 179, 173, 0.15);
+        }
+
+        .cookie-textarea::placeholder {
+            color: var(--outline);
+        }
+
+        .cookie-modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            padding-top: 16px;
+            margin-top: 4px;
+            border-top: 1px solid var(--outline-variant);
+        }
+
+        .cookie-btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            font-size: 0.95rem;
+        }
+
+        .cookie-btn-cancel {
+            background: var(--surface-high);
+            color: var(--on-surface);
+        }
+
+        .cookie-btn-cancel:hover {
+            background: var(--surface-highest);
+        }
+
+        .cookie-btn-login {
+            background: var(--primary);
+            color: var(--on-primary);
+        }
+
+        .cookie-btn-login:hover {
+            filter: brightness(1.1);
+        }
+
+        .cookie-btn-login:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: none;
+        }
+
+        .cookie-status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .cookie-status.success {
+            display: block;
+            background: rgba(105, 216, 212, 0.15);
+            border: 1px solid rgba(105, 216, 212, 0.35);
+            color: var(--tertiary);
+        }
+
+        .cookie-status.error {
+            display: block;
+            background: rgba(147, 0, 10, 0.35);
+            border: 1px solid rgba(255, 180, 171, 0.35);
+            color: var(--error);
+        }
+
+        /* Automated "Sync from Browser" section (primary path) */
+        .cookie-sync {
+            background: rgba(105, 216, 212, 0.08);
+            border: 1px solid rgba(105, 216, 212, 0.3);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .cookie-sync-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+            color: var(--on-surface);
+        }
+
+        .cookie-sync-sub {
+            font-size: 0.82rem;
+            color: var(--on-surface-variant);
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .cookie-sync-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .cookie-sync-select {
+            background: var(--surface-lowest);
+            border: 1px solid var(--outline-variant);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--on-surface);
+            font-size: 0.9rem;
+            flex: 0 1 auto;
+        }
+
+        .cookie-btn-sync {
+            background: var(--tertiary);
+            color: var(--on-tertiary, #04201f);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .cookie-btn-sync:hover {
+            filter: brightness(1.1);
+        }
+
+        .cookie-btn-sync:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: none;
+        }
+
+        .cookie-divider {
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--outline);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin: 4px 0 16px;
+        }
+
+        .cookie-sync-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .cookie-source {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(105, 216, 212, 0.35);
+            background: rgba(105, 216, 212, 0.10);
+            color: var(--on-surface);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s;
+        }
+
+        .cookie-source:hover:not(:disabled) {
+            background: rgba(105, 216, 212, 0.2);
+        }
+
+        .cookie-source .src-meta {
+            font-weight: 400;
+            font-size: 0.8rem;
+            color: var(--on-surface-variant);
+        }
+
+        .cookie-source.locked {
+            border-color: var(--outline-variant);
+            background: var(--surface-high);
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+        .cookie-sync-empty {
+            font-size: 0.84rem;
+            color: var(--on-surface-variant);
+            padding: 4px 2px 10px;
+        }
+
+        /* Cookie Login Button in browser controls */
+        .cookie-login-btn {
+            background: rgba(255, 179, 173, 0.12) !important;
+            border: 1px solid rgba(255, 179, 173, 0.35) !important;
+            color: var(--primary) !important;
+        }
+
+        .cookie-login-btn:hover {
+            background: rgba(255, 179, 173, 0.2) !important;
+        }
+
+        /* Profy Glitch Cute Mascot */
+        .profy-mascot {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .profy-cube {
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            position: relative;
+        }
+
+        .profy-eye {
+            width: 8px;
+            height: 10px;
+            background: var(--surface-lowest);
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .profy-pupil {
+            width: 4px;
+            height: 4px;
+            background: var(--primary-fixed);
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 2px;
+            animation: lookAround 3s ease-in-out infinite;
+        }
+
+        .profy-eye:last-child .profy-pupil {
+            animation-delay: 0.1s;
+        }
+
+        @keyframes lookAround {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            20% {
+                transform: translate(2px, -1px);
+            }
+
+            40% {
+                transform: translate(-2px, 1px);
+            }
+
+            60% {
+                transform: translate(1px, 2px);
+            }
+
+            80% {
+                transform: translate(-1px, -2px);
+            }
+        }
+
+        .profy-name {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.02em;
+        }
+
+        /* ============================================================
+           Responsive chrome - adapt to any screen size / window size
+           ============================================================ */
+
+        /* Nothing in the top chrome may push the browser area off-screen */
+        .header,
+        .tab-nav,
+        .browser-controls {
+            flex: 0 0 auto;
+        }
+
+        .header {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Tabs scroll sideways instead of overflowing on narrow windows */
+        .tab-nav {
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: thin;
+        }
+
+        .tab-nav::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .tab-nav::-webkit-scrollbar-thumb {
+            background: var(--outline-variant);
+            border: none;
+            border-radius: 4px;
+        }
+
+        .tab {
+            flex: 0 0 auto;
+        }
+
+        .browser-controls.active {
+            flex-wrap: wrap;
+        }
+
+        .browser-url {
+            min-width: 120px;
+        }
+
+        /* Short screens (e.g. 1366x768 laptops): shrink the chrome so the
+           provider view and every button stay inside the window */
+        @media (max-height: 820px) {
+            .header {
+                padding: 8px 14px;
+            }
+
+            .logo,
+            .profy-name {
+                font-size: 1.15rem;
+            }
+
+            .tab-nav {
+                padding: 5px 10px;
+                gap: 6px;
+            }
+
+            .tab {
+                padding: 7px 12px;
+            }
+
+            .header-btn {
+                padding: 5px 12px;
+            }
+
+            .browser-controls {
+                padding: 5px 12px;
+            }
+
+            .settings-panel {
+                padding: 18px 22px;
+            }
+
+            .settings-section {
+                padding: 18px;
+                margin-bottom: 16px;
+            }
+        }
+
+        @media (max-height: 680px) {
+            .header {
+                padding: 5px 12px;
+            }
+
+            .logo,
+            .profy-name {
+                font-size: 1rem;
+            }
+
+            .tab-nav {
+                padding: 4px 8px;
+            }
+
+            .tab {
+                padding: 5px 10px;
+            }
+
+            .tab-name {
+                font-size: 0.82rem;
+            }
+
+            .cookie-modal {
+                padding: 16px;
+            }
+
+            .cookie-instructions {
+                font-size: 0.8rem;
+                padding: 12px;
+                margin-bottom: 12px;
+            }
+        }
+
+        /* Narrow windows */
+        @media (max-width: 900px) {
+            .settings-panel {
+                padding: 18px 16px;
+            }
+
+            .tab-name {
+                font-size: 0.82rem;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .header {
+                padding: 8px 12px;
+            }
+
+            .version {
+                display: none;
+            }
+
+            .cookie-modal-actions {
+                justify-content: stretch;
+            }
+
+            .cookie-modal-actions .cookie-btn {
+                flex: 1 1 auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <img src="../assets/glitch-icon-badge-dark.png" class="app-logo" alt="Profy Glitch logo">
+            <span class="logo">Profy Glitch</span>
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+        <div class="tab" data-provider="perplexity" onclick="switchTab('perplexity')">
+            <img src="../assets/perplexity.png" class="tab-icon-img" alt="Perplexity">
+            <span class="tab-name">Perplexity</span>
+            <div class="tab-status offline" id="status-dot-perplexity"></div>
+        </div>
+        <div class="tab" data-provider="chatgpt" onclick="switchTab('chatgpt')">
+            <img src="../assets/chatgpt.png" class="tab-icon-img" alt="ChatGPT">
+            <span class="tab-name">ChatGPT</span>
+            <div class="tab-status offline" id="status-dot-chatgpt"></div>
+        </div>
+        <div class="tab" data-provider="claude" onclick="switchTab('claude')">
+            <img src="../assets/claude.svg" class="tab-icon-img" alt="Claude">
+            <span class="tab-name">Claude</span>
+            <div class="tab-status offline" id="status-dot-claude"></div>
+        </div>
+        <div class="tab" data-provider="gemini" onclick="switchTab('gemini')">
+            <img src="../assets/gemini.png" class="tab-icon-img" alt="Gemini">
+            <span class="tab-name">Gemini</span>
+            <div class="tab-status offline" id="status-dot-gemini"></div>
+        </div>
+        <div class="tab" data-provider="deepseek" onclick="switchTab('deepseek')">
+            <img src="../assets/deepseek.png" class="tab-icon-img" alt="DeepSeek" onerror="this.style.display='none';this.parentNode.querySelector('.tab-icon-fallback').style.display='flex'">
+            <div class="tab-icon-fallback tab-icon deepseek" style="display:none;width:20px;height:20px;border-radius:4px;"></div>
+            <span class="tab-name">DeepSeek</span>
+            <div class="tab-status offline" id="status-dot-deepseek"></div>
+        </div>
+        <div class="tab" data-provider="qwen" onclick="switchTab('qwen')">
+            <img src="../assets/qwen.png" class="tab-icon-img" alt="Qwen" onerror="this.style.display='none';this.parentNode.querySelector('.tab-icon-fallback').style.display='flex'">
+            <div class="tab-icon-fallback tab-icon qwen" style="display:none;width:20px;height:20px;border-radius:4px;"></div>
+            <span class="tab-name">Qwen</span>
+            <div class="tab-status offline" id="status-dot-qwen"></div>
+        </div>
+        <div class="tab-spacer"></div>
+        <div class="tab" data-tab="settings" onclick="switchTab('settings')">
+            <div class="tab-icon settings">⚙️</div>
+            <span class="tab-name">Settings</span>
+        </div>
+    </div>
+
+    <!-- Browser Controls -->
+    <div class="browser-controls" id="browser-controls">
+        <button class="browser-ctrl-btn" onclick="goBack()" title="Back">◀</button>
+        <button class="browser-ctrl-btn" onclick="goForward()" title="Forward">▶</button>
+        <button class="browser-ctrl-btn" onclick="reloadPage()" title="Reload">↻</button>
+        <div class="browser-url" id="browser-url">https://...</div>
+        <button class="header-btn" onclick="openInChrome()" title="Open in system browser for login">
+            <span>🌐</span> Open in Chrome
+        </button>
+        <button class="header-btn cookie-login-btn" onclick="openCookieModal()" title="Login with cookies (for Gemini)">
+            <span>🍪</span> Cookie Login
+        </button>
+        <div class="login-status not-logged-in" id="login-status">Not logged in</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Browser Container (BrowserView will be attached here) -->
+        <div id="browser-container">
+            <!-- Welcome Panel (shown when no tab selected) -->
+            <div class="welcome-panel" id="welcome-panel">
+                <h1 class="welcome-title">Profy Glitch</h1>
+                <p class="welcome-subtitle">
+                    Free Multi-AI MCP Server<br>
+                    <span class="welcome-sub-light">No API keys required. Connect ChatGPT, Claude, Gemini & Perplexity
+                        locally.</span>
+                </p>
+                <div class="welcome-divider"></div>
+                <h3 class="welcome-get-started">Get Started</h3>
+                <div class="welcome-steps">
+                    <div class="welcome-step">
+                        <div class="welcome-step-num">1</div>
+                        <div class="welcome-step-content">
+                            <div class="welcome-step-title">Enable Providers</div>
+                            <div class="welcome-step-desc">Click Settings and toggle the AI providers you want to use
+                            </div>
+                        </div>
+                    </div>
+                    <div class="welcome-step">
+                        <div class="welcome-step-num">2</div>
+                        <div class="welcome-step-content">
+                            <div class="welcome-step-title">Login to Each Provider</div>
+                            <div class="welcome-step-desc">Click each tab above and login to your accounts</div>
+                        </div>
+                    </div>
+                    <div class="welcome-step">
+                        <div class="welcome-step-num">3</div>
+                        <div class="welcome-step-content">
+                            <div class="welcome-step-title">Copy MCP Config</div>
+                            <div class="welcome-step-desc">Go to Settings and copy the config to your AI coding app
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Panel -->
+        <div class="settings-panel" id="settings-panel">
+            <!-- Provider Settings -->
+            <div class="settings-section">
+                <h2 class="settings-title"><span class="section-icon">AI</span> Providers</h2>
+                <div class="provider-grid">
+                    <div class="provider-card enabled" data-provider="perplexity">
+                        <div class="provider-card-icon" style="background: transparent;">
+                            <img src="../assets/perplexity.png"
+                                style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">
+                        </div>
+                        <div class="provider-card-info">
+                            <div class="provider-card-name">Perplexity</div>
+                            <div class="provider-card-status not-ready" id="card-status-perplexity">Not logged in</div>
+                        </div>
+                        <div class="toggle-switch active" data-provider="perplexity" onclick="toggleProvider(this)">
+                        </div>
+                    </div>
+                    <div class="provider-card enabled" data-provider="chatgpt">
+                        <div class="provider-card-icon" style="background: transparent;">
+                            <img src="../assets/chatgpt.png"
+                                style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">
+                        </div>
+                        <div class="provider-card-info">
+                            <div class="provider-card-name">ChatGPT</div>
+                            <div class="provider-card-status not-ready" id="card-status-chatgpt">Not logged in</div>
+                        </div>
+                        <div class="toggle-switch active" data-provider="chatgpt" onclick="toggleProvider(this)"></div>
+                    </div>
+                    <div class="provider-card disabled" data-provider="claude">
+                        <div class="provider-card-icon" style="background: transparent;">
+                            <img src="../assets/claude.svg"
+                                style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">
+                        </div>
+                        <div class="provider-card-info">
+                            <div class="provider-card-name">Claude</div>
+                            <div class="provider-card-status not-ready" id="card-status-claude">Disabled</div>
+                        </div>
+                        <div class="toggle-switch" data-provider="claude" onclick="toggleProvider(this)"></div>
+                    </div>
+                    <div class="provider-card enabled" data-provider="gemini">
+                        <div class="provider-card-icon" style="background: transparent;">
+                            <img src="../assets/gemini.png"
+                                style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">
+                        </div>
+                        <div class="provider-card-info">
+                            <div class="provider-card-name">Gemini</div>
+                            <div class="provider-card-status not-ready" id="card-status-gemini">Not logged in</div>
+                        </div>
+                        <div class="toggle-switch active" data-provider="gemini" onclick="toggleProvider(this)"></div>
+                    </div>
+                    <div class="provider-card enabled" data-provider="deepseek">
+                        <div class="provider-card-icon" style="background: #4D6BFE; border-radius: 8px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:0.7rem; letter-spacing:-0.5px;">DS</div>
+                        <div class="provider-card-info">
+                            <div class="provider-card-name">DeepSeek</div>
+                            <div class="provider-card-status not-ready" id="card-status-deepseek">Not logged in</div>
+                        </div>
+                        <div class="toggle-switch active" data-provider="deepseek" onclick="toggleProvider(this)"></div>
+                    </div>
+                    <div class="provider-card enabled" data-provider="qwen">
+                        <div class="provider-card-icon" style="background: #615EFC; border-radius: 8px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:0.75rem;">Q</div>
+                        <div class="provider-card-info">
+                            <div class="provider-card-name">Qwen</div>
+                            <div class="provider-card-status not-ready" id="card-status-qwen">Not logged in</div>
+                        </div>
+                        <div class="toggle-switch active" data-provider="qwen" onclick="toggleProvider(this)"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MCP Configuration -->
+            <div class="settings-section">
+                <h2 class="settings-title"><span class="section-icon">MCP</span> MCP Configuration</h2>
+                <p style="color: var(--on-surface-variant); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.5;">
+                    Add Profy Glitch MCP server to your AI coding assistant. Choose your preferred method:
+                </p>
+
+                <!-- Method Toggle -->
+                <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+                    <button class="method-btn active" id="method-manual" onclick="switchConfigMethod('manual')">Manual
+                        Config</button>
+                    <button class="method-btn" id="method-ai" onclick="switchConfigMethod('ai')">AI Prompt</button>
+                </div>
+
+                <!-- Manual Config -->
+                <div id="config-manual" class="config-box">
+                    <button class="copy-btn" onclick="copyConfig()">Copy Config</button>
+                    <pre id="mcp-config">Loading...</pre>
+                </div>
+
+                <!-- AI Prompt -->
+                <div id="config-ai" class="config-box" style="display: none;">
+                    <button class="copy-btn" onclick="copyAIPrompt()">Copy Prompt</button>
+                    <pre id="ai-prompt" style="white-space: pre-wrap; word-wrap: break-word;">Add the Profy Glitch MCP server to this application’s MCP configuration.
+
+Profy Glitch is a Multi-AI MCP server that connects ChatGPT, Claude, Gemini & Perplexity with local server.
+
+Here is the MCP configuration to add:
+
+<span id="ai-prompt-config"></span>
+
+
+Confirm when done</pre>
+                </div>
+            </div>
+
+            <!-- CLI — Terminal Interface -->
+            <div class="settings-section">
+                <h2 class="settings-title"><span class="section-icon">CLI</span> CLI — Terminal
+                    Interface</h2>
+                <p style="color: var(--on-surface-variant); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.5;">
+                    Terminal-native AI access across all providers. Requires REST API to be enabled.
+                </p>
+                <div
+                    style="background: var(--surface-lowest); border: 1px solid var(--outline-variant); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;">
+                    <code
+                        style="font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 0.78rem; color: var(--tertiary); line-height: 1.8; display: block; white-space: pre;">profy ask claude "What is AI?"
+profy search "latest AI news"
+profy fix "TypeError" --file app.js
+npm run build 2>&1 | profy fix</code>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button onclick="installCli()" id="install-cli-btn"
+                        style="background: var(--primary); color: var(--on-primary); border: none; padding: 7px 16px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">⚡
+                        Install CLI to PATH</button>
+                    <button onclick="installCli()" id="fix-cli-btn"
+                        style="background: rgba(255, 179, 173, 0.12); color: var(--primary); border: 1px solid rgba(255, 179, 173, 0.35); padding: 7px 16px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: none;">🔧
+                        Fix</button>
+                    <button onclick="uninstallCli()" id="uninstall-cli-btn"
+                        style="background: rgba(147, 0, 10, 0.3); color: var(--error); border: 1px solid rgba(255, 180, 171, 0.3); padding: 7px 16px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: none;">🗑
+                        Uninstall</button>
+                    <span style="color: var(--outline); font-size: 0.72rem;">Docs: <code
+                            style="background: rgba(105,216,212,.1); padding: 2px 6px; border-radius: 4px; color: var(--tertiary); font-size: 0.72rem;">http://localhost:3210/cli</code></span>
+                </div>
+                <p id="cli-install-status" style="color: var(--tertiary); font-size: 0.72rem; margin-top: 8px; display: none;">
+                </p>
+            </div>
+
+            <!-- REST API & CLI -->
+            <div class="settings-section">
+                <h2 class="settings-title"><span class="section-icon">API</span> REST API & CLI</h2>
+                <p style="color: var(--on-surface-variant); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.5;">
+                    Run a local HTTP server (port 3210) that exposes an OpenAI-compatible REST API. External apps,
+                    scripts, SDKs, and the <strong style="color: var(--tertiary)">CLI tool</strong> can send requests to your AI
+                    providers.
+                </p>
+                <div class="feature-toggle-row">
+                    <div class="feature-info">
+                        <div class="feature-name">Enable REST API</div>
+                        <div class="feature-desc">Start local server at http://localhost:3210 for external access</div>
+                    </div>
+                    <div class="toggle-switch" id="rest-api-toggle" onclick="toggleRestApi(this)"></div>
+                </div>
+                <div id="rest-api-info"
+                    style="margin-top: 16px; padding: 16px 20px; background: rgba(255, 179, 173, 0.08); border-radius: 12px; display: none; border: 1px solid rgba(255, 179, 173, 0.3); border-left: 4px solid var(--primary);">
+                    <p style="color: var(--on-surface-variant); font-size: 0.95rem; margin: 0; font-weight: 500;">
+                        <strong style="color: var(--primary); font-size: 1rem;">⚡ REST API Active!</strong><br>
+                        <span style="color: var(--on-surface);">Server running at <code
+                                style="background: var(--surface-high); padding: 3px 8px; border-radius: 6px; color: var(--primary-fixed); font-weight: 600;">http://localhost:3210</code></span><br>
+                        <span style="color: var(--on-surface-variant); font-size: 0.85rem; margin-top: 4px; display: inline-block;">API
+                            Docs: <code
+                                style="background: var(--surface-high); padding: 2px 6px; border-radius: 4px; color: var(--primary-fixed);">http://localhost:3210/docs</code></span>
+                        <span style="color: var(--on-surface-variant); font-size: 0.85rem; margin-left: 12px;">CLI Docs: <code
+                                style="background: rgba(105, 216, 212, 0.15); padding: 2px 6px; border-radius: 4px; color: var(--tertiary);">http://localhost:3210/cli</code></span>
+                        <span style="color: var(--on-surface-variant); font-size: 0.85rem; margin-left: 12px;">WS Docs: <code
+                                style="background: var(--surface-high); padding: 2px 6px; border-radius: 4px; color: var(--primary-fixed);">http://localhost:3210/ws-docs</code></span>
+                    </p>
+                </div>
+
+
+                <!-- WebSocket Info -->
+                <div
+                    style="margin-top: 16px; padding: 14px 18px; background: rgba(105, 216, 212, 0.06); border: 1px solid rgba(105, 216, 212, 0.2); border-radius: 12px;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <span style="font-size: 1.1rem;">🔌</span>
+                        <span style="color: var(--tertiary); font-weight: 600; font-size: 0.95rem;">WebSocket — Real-time
+                            Connection</span>
+                        <span
+                            style="background: rgba(255,179,173,.12); color: var(--primary); border: 1px solid rgba(255,179,173,.3); padding: 1px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600;">NEW</span>
+                    </div>
+                    <p style="color: var(--on-surface-variant); font-size: 0.82rem; line-height: 1.5; margin-bottom: 10px;">
+                        Persistent bidirectional connection for streaming AI responses. Auto-enabled with REST API.
+                    </p>
+                    <div
+                        style="background: var(--surface-lowest); border: 1px solid var(--outline-variant); border-radius: 8px; padding: 10px 14px;">
+                        <code
+                            style="font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 0.75rem; color: var(--tertiary); line-height: 1.7; display: block; white-space: pre;">const ws = new WebSocket("ws://localhost:3210/ws");
+ws.send(JSON.stringify({ action: "ask", message: "Hello" }));
+ws.onmessage = (e) => console.log(JSON.parse(e.data));</code>
+                    </div>
+                    <p style="color: var(--outline); font-size: 0.72rem; margin-top: 8px;">
+                        Endpoint: <code
+                            style="background: rgba(105,216,212,.1); padding: 2px 6px; border-radius: 4px; color: var(--tertiary); font-size: 0.72rem;">ws://localhost:3210/ws</code>
+                        — Docs: <code
+                            style="background: rgba(105,216,212,.1); padding: 2px 6px; border-radius: 4px; color: var(--tertiary); font-size: 0.72rem;">http://localhost:3210/ws-docs</code>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Version Footer -->
+            <div
+                style="text-align: center; padding: 20px 0; margin-top: 10px; border-top: 1px solid var(--outline-variant);">
+                <span style="color: var(--outline); font-size: 0.8rem;">Profy Glitch v4.1.0 • Multi-AI MCP Server</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Message</div>
+
+    <!-- Cookie Login Modal (fallback only) -->
+    <div class="cookie-modal-overlay" id="cookie-modal-overlay" onclick="closeCookieModalOutside(event)">
+        <div class="cookie-modal">
+            <div class="cookie-modal-header">
+                <h2 class="cookie-modal-title">
+                    <span>🍪</span> Cookie Login - <span id="cookie-modal-provider">Gemini</span>
+                </h2>
+                <button class="cookie-modal-close" onclick="closeCookieModal()">✕</button>
+            </div>
+
+            <div class="cookie-modal-body">
+                <!-- Primary path: continue the session from the user's real browser -->
+                <div class="cookie-sync" id="cookie-sync-section">
+                    <div class="cookie-sync-title">✨ Continue from your browser</div>
+                    <div class="cookie-sync-sub">
+                        Already signed in to <span id="cookie-sync-provider">this provider</span> in
+                        another browser? Bring that session over — verified, no extension, no copy-paste.
+                    </div>
+                    <div class="cookie-sync-list" id="cookie-sync-list"></div>
+                    <div class="cookie-sync-row">
+                        <button class="cookie-btn cookie-btn-sync" id="cookie-sync-btn" onclick="syncFromBrowser()">
+                            ⚡ Sync from Browser
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cookie-divider">or paste cookies manually</div>
+
+                <div class="cookie-instructions">
+                    <strong>🍪 How to get cookies:</strong>
+                    <ol>
+                        <li>Install <code>EditThisCookie</code> or <code>Cookie-Editor</code> extension in Chrome</li>
+                        <li>Go to <a href="#" id="cookie-site-link" onclick="openProviderInChrome(event)"
+                                style="color: var(--primary);">gemini.google.com</a> in Chrome and login normally</li>
+                        <li>Click the cookie extension icon → <strong>Export</strong> (as JSON)</li>
+                        <li>Paste the copied JSON below</li>
+                    </ol>
+                </div>
+
+                <textarea class="cookie-textarea" id="cookie-textarea"
+                    placeholder='Paste your cookies JSON here...'></textarea>
+
+                <div class="cookie-status" id="cookie-status"></div>
+            </div>
+
+            <div class="cookie-modal-actions">
+                <button class="cookie-btn cookie-btn-cancel" onclick="closeCookieModal()">Cancel</button>
+                <button class="cookie-btn cookie-btn-login" id="cookie-login-btn" onclick="applyCookieLogin()">
+                    🔓 Login with Cookies
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let settings = {};
+        let currentTab = null;
+        let providerStatus = {};
+
+        // Keep the embedded provider view matched to the #browser-container box
+        // whenever the layout changes (window resize, tab bar wrapping, controls shown/hidden)
+        let boundsSyncTimer = null;
+        function requestBoundsSync() {
+            if (!agentHub.syncBrowserBounds) return;
+            if (boundsSyncTimer) clearTimeout(boundsSyncTimer);
+            boundsSyncTimer = setTimeout(() => {
+                boundsSyncTimer = null;
+                agentHub.syncBrowserBounds().catch(() => { });
+            }, 80);
+        }
+
+        function watchBrowserContainer() {
+            const container = document.getElementById('browser-container');
+            if (!container || typeof ResizeObserver === 'undefined') return;
+            new ResizeObserver(requestBoundsSync).observe(container);
+            window.addEventListener('resize', requestBoundsSync);
+        }
+
+        // Initialize
+        async function init() {
+            settings = await agentHub.getSettings();
+            watchBrowserContainer();
+            updateUI();
+            loadMcpConfig();
+            loadRestApiState();
+
+            // Listen for auto-initialization from main process
+            if (agentHub.onActiveProvider) {
+                agentHub.onActiveProvider((provider) => {
+                    console.log('Auto-switching to:', provider);
+                    switchTab(provider);
+                });
+            }
+
+            // Listen for provider navigation — auto-trigger cookie login for Gemini
+            if (agentHub.onProviderNavigated) {
+                agentHub.onProviderNavigated(({ provider, url }) => {
+                    // Update URL bar
+                    if (provider === currentTab) {
+                        const urlBar = document.getElementById('browser-url');
+                        if (urlBar) urlBar.textContent = url.length > 60 ? url.substring(0, 60) + '...' : url;
+                    }
+
+                    // Any provider: when a Google Sign-In page is detected, offer cookie
+                    // login instead (Google blocks sign-in inside embedded browsers)
+                    if (provider === currentTab &&
+                        url.includes('accounts.google.com/') &&
+                        (url.includes('/signin') || url.includes('/ServiceLogin') || url.includes('/AccountChooser') || url.includes('/identifier'))) {
+                        console.log(`[${provider}] Google Sign-In detected — showing Cookie Login`);
+                        setTimeout(() => openCookieModal(), 500);
+                    }
+                });
+            }
+
+            // Google refused an embedded sign-in — explain and open cookie login
+            if (agentHub.onAuthBlocked) {
+                agentHub.onAuthBlocked(({ provider }) => {
+                    showToast('Google blocks in-app sign-in — sign in with your browser, then hit ⚡ Sync from Browser');
+                    if (provider === currentTab) {
+                        setTimeout(() => openCookieModal(), 1200);
+                    }
+                });
+            }
+
+
+
+            // Get first enabled provider
+            const firstEnabled = Object.entries(settings.providers)
+                .find(([_, config]) => config.enabled)?.[0];
+
+            // Auto-switch to first enabled provider after short delay
+            if (firstEnabled) {
+                setTimeout(() => {
+                    if (!currentTab) {
+                        switchTab(firstEnabled);
+                    }
+                }, 2000);
+            }
+        }
+
+        function updateUI() {
+            // Update provider cards and tabs
+            Object.entries(settings.providers).forEach(([name, config]) => {
+                const tab = document.querySelector(`.tab[data-provider="${name}"]`);
+                const card = document.querySelector(`.provider-card[data-provider="${name}"]`);
+                const toggle = document.querySelector(`.toggle-switch[data-provider="${name}"]`);
+
+                if (config.enabled) {
+                    tab?.classList.remove('disabled');
+                    card?.classList.add('enabled');
+                    card?.classList.remove('disabled');
+                    toggle?.classList.add('active');
+                } else {
+                    tab?.classList.add('disabled');
+                    card?.classList.remove('enabled');
+                    card?.classList.add('disabled');
+                    toggle?.classList.remove('active');
+                }
+            });
+        }
+
+        async function switchTab(tabName) {
+            // Handle settings tab
+            if (tabName === 'settings') {
+                document.getElementById('browser-container').style.display = 'none';
+                document.getElementById('settings-panel').classList.add('active');
+                document.getElementById('browser-controls').classList.remove('active');
+                await agentHub.hideBrowser();
+
+                // Update tab active state
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelector('.tab[data-tab="settings"]').classList.add('active');
+                currentTab = 'settings';
+                return;
+            }
+
+            // Check if provider is enabled
+            if (!settings.providers[tabName]?.enabled) {
+                showToast(`${tabName} is disabled. Enable it in Settings.`);
+                return;
+            }
+
+            // Hide settings, show browser
+            document.getElementById('settings-panel').classList.remove('active');
+            document.getElementById('browser-container').style.display = 'block';
+            document.getElementById('welcome-panel').style.display = 'none';
+            document.getElementById('browser-controls').classList.add('active');
+
+            // Update tab active state
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab[data-provider="${tabName}"]`).classList.add('active');
+
+            // Show the provider
+            await agentHub.showProvider(tabName);
+            currentTab = tabName;
+
+            // Update status
+            updateProviderStatus(tabName);
+        }
+
+        async function updateProviderStatus(provider) {
+            const result = await agentHub.checkLoginStatus(provider);
+            const statusDot = document.getElementById(`status-dot-${provider}`);
+            const cardStatus = document.getElementById(`card-status-${provider}`);
+            const loginStatus = document.getElementById('login-status');
+
+            if (result.loggedIn) {
+                statusDot.className = 'tab-status ready';
+                cardStatus.textContent = '✅ Logged in';
+                cardStatus.className = 'provider-card-status ready';
+                if (currentTab === provider) {
+                    loginStatus.textContent = 'Logged in';
+                    loginStatus.className = 'login-status logged-in';
+                }
+            } else {
+                statusDot.className = 'tab-status loading';
+                cardStatus.textContent = 'Not logged in';
+                cardStatus.className = 'provider-card-status not-ready';
+                if (currentTab === provider) {
+                    loginStatus.textContent = 'Not logged in';
+                    loginStatus.className = 'login-status not-logged-in';
+                }
+            }
+        }
+
+        async function toggleProvider(element) {
+            const provider = element.dataset.provider;
+            settings.providers[provider].enabled = !settings.providers[provider].enabled;
+
+            await agentHub.saveSettings(settings);
+            await agentHub.saveEnabledProviders();
+            updateUI();
+
+            if (settings.providers[provider].enabled) {
+                await agentHub.initProvider(provider);
+                showToast(`${provider} enabled`);
+            } else {
+                showToast(`${provider} disabled`);
+            }
+        }
+
+
+
+        async function toggleRestApi(element) {
+            const isActive = element.classList.contains('active');
+
+            if (isActive) {
+                element.classList.remove('active');
+                document.getElementById('rest-api-info').style.display = 'none';
+                settings.restApiEnabled = false;
+                showToast('REST API server stopped');
+            } else {
+                element.classList.add('active');
+                document.getElementById('rest-api-info').style.display = 'block';
+                settings.restApiEnabled = true;
+                showToast('REST API server started at http://localhost:3210');
+            }
+
+            await agentHub.saveSettings(settings);
+            await agentHub.setRestApiEnabled(settings.restApiEnabled);
+        }
+
+        function loadRestApiState() {
+            const toggle = document.getElementById('rest-api-toggle');
+            const info = document.getElementById('rest-api-info');
+
+            if (settings.restApiEnabled) {
+                toggle.classList.add('active');
+                info.style.display = 'block';
+            } else {
+                toggle.classList.remove('active');
+                info.style.display = 'none';
+            }
+        }
+
+        function setCliInstalledUI() {
+            const btn = document.getElementById('install-cli-btn');
+            const fixBtn = document.getElementById('fix-cli-btn');
+            const unBtn = document.getElementById('uninstall-cli-btn');
+            const status = document.getElementById('cli-install-status');
+            btn.textContent = '✅ Installed';
+            btn.disabled = true;
+            btn.style.background = 'rgba(105, 216, 212, 0.15)';
+            btn.style.color = 'var(--tertiary)';
+            btn.style.border = '1px solid rgba(105, 216, 212, 0.35)';
+            fixBtn.style.display = 'inline-block';
+            unBtn.style.display = 'inline-block';
+            status.style.display = 'block';
+            status.style.color = 'var(--tertiary)';
+        }
+
+        function setCliUninstalledUI() {
+            const btn = document.getElementById('install-cli-btn');
+            const fixBtn = document.getElementById('fix-cli-btn');
+            const unBtn = document.getElementById('uninstall-cli-btn');
+            const status = document.getElementById('cli-install-status');
+            btn.textContent = '⚡ Install CLI to PATH';
+            btn.disabled = false;
+            btn.style.background = 'var(--primary)';
+            btn.style.color = 'var(--on-primary)';
+            btn.style.border = 'none';
+            fixBtn.style.display = 'none';
+            unBtn.style.display = 'none';
+            status.style.display = 'none';
+        }
+
+        async function checkCliState() {
+            try {
+                const installed = await agentHub.isCliInstalled();
+                if (installed) {
+                    setCliInstalledUI();
+                    document.getElementById('cli-install-status').textContent = '✅ CLI is active. Use "profy" from any terminal.';
+                }
+            } catch (e) { }
+        }
+        checkCliState();
+
+        async function installCli() {
+            const btn = document.getElementById('install-cli-btn');
+            const status = document.getElementById('cli-install-status');
+            btn.textContent = '⏳ Installing...';
+            btn.disabled = true;
+            try {
+                const result = await agentHub.installCli();
+                if (result.success) {
+                    setCliInstalledUI();
+                    status.textContent = '✅ Done! Open a new CMD or PowerShell and type "profy".';
+                    showToast('CLI installed — open a new terminal to use it');
+                } else {
+                    status.style.display = 'block';
+                    status.style.color = 'var(--error)';
+                    status.textContent = '❌ ' + (result.error || 'Install failed');
+                    btn.textContent = '⚡ Install CLI to PATH';
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                status.style.display = 'block';
+                status.style.color = 'var(--error)';
+                status.textContent = '❌ ' + err.message;
+                btn.textContent = '⚡ Install CLI to PATH';
+                btn.disabled = false;
+            }
+        }
+
+        async function uninstallCli() {
+            const status = document.getElementById('cli-install-status');
+            try {
+                const result = await agentHub.uninstallCli();
+                if (result.success) {
+                    setCliUninstalledUI();
+                    showToast('CLI uninstalled');
+                } else {
+                    status.style.display = 'block';
+                    status.style.color = 'var(--error)';
+                    status.textContent = '❌ ' + (result.error || 'Uninstall failed');
+                }
+            } catch (err) {
+                status.style.display = 'block';
+                status.style.color = 'var(--error)';
+                status.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function openAllEnabled() {
+            for (const [name, config] of Object.entries(settings.providers)) {
+                if (config.enabled) {
+                    await agentHub.initProvider(name);
+                }
+            }
+            showToast('All enabled providers initialized');
+        }
+
+        async function checkAllStatus() {
+            for (const [name, config] of Object.entries(settings.providers)) {
+                if (config.enabled) {
+                    await updateProviderStatus(name);
+                }
+            }
+            showToast('Status checked for all providers');
+        }
+
+        async function reloadPage() {
+            if (currentTab && currentTab !== 'settings') {
+                await agentHub.reloadProvider(currentTab);
+                showToast(`Reloading ${currentTab}...`);
+            }
+        }
+
+        async function loadMcpConfig() {
+            const config = await agentHub.getMcpConfig();
+            const configStr = JSON.stringify(config, null, 2);
+            document.getElementById('mcp-config').textContent = configStr;
+            // Also update AI prompt config
+            document.getElementById('ai-prompt-config').textContent = configStr;
+        }
+
+        async function copyConfig() {
+            const config = document.getElementById('mcp-config').textContent;
+            await agentHub.copyToClipboard(config);
+            showToast('Config copied to clipboard!');
+        }
+
+        async function copyAIPrompt() {
+            const promptEl = document.getElementById('ai-prompt');
+            const prompt = promptEl.innerText || promptEl.textContent;
+            await agentHub.copyToClipboard(prompt);
+            showToast('AI Prompt copied! Paste it to your AI coding assistant.');
+        }
+
+        function switchConfigMethod(method) {
+            const manualBtn = document.getElementById('method-manual');
+            const aiBtn = document.getElementById('method-ai');
+            const manualConfig = document.getElementById('config-manual');
+            const aiConfig = document.getElementById('config-ai');
+
+            if (method === 'manual') {
+                manualBtn.classList.add('active');
+                aiBtn.classList.remove('active');
+                manualConfig.style.display = 'block';
+                aiConfig.style.display = 'none';
+            } else {
+                manualBtn.classList.remove('active');
+                aiBtn.classList.add('active');
+                manualConfig.style.display = 'none';
+                aiConfig.style.display = 'block';
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2500);
+        }
+
+        // Navigation controls — drive the embedded provider view
+        async function goBack() {
+            const res = await agentHub.browserNavigate('back');
+            if (!res?.success) showToast('Nothing to go back to');
+        }
+
+        async function goForward() {
+            const res = await agentHub.browserNavigate('forward');
+            if (!res?.success) showToast('Nothing to go forward to');
+        }
+
+        // Open in system browser (for Google login issues)
+        async function openInChrome() {
+            if (currentTab && currentTab !== 'settings') {
+                await agentHub.openInSystemBrowser(currentTab);
+                showToast(`Opening ${currentTab} in Chrome for login...`);
+            }
+        }
+
+        // Cookie Login Modal Functions
+
+        let cookieModalProvider = null; // Store provider when modal opens
+
+        function openCookieModal() {
+            if (!currentTab || currentTab === 'settings') {
+                showToast('Please select a provider first');
+                return;
+            }
+
+            // Store current provider
+            cookieModalProvider = currentTab;
+
+            // Update modal title with current provider
+            document.getElementById('cookie-modal-provider').textContent =
+                currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
+
+            // Point the instructions at THIS provider's site, not always Gemini
+            const siteLink = document.getElementById('cookie-site-link');
+            if (siteLink) {
+                const site = PROVIDER_SITES[currentTab];
+                siteLink.textContent = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : currentTab;
+            }
+
+            // Clear previous state
+            document.getElementById('cookie-textarea').value = '';
+            document.getElementById('cookie-status').className = 'cookie-status';
+            document.getElementById('cookie-status').textContent = '';
+            document.getElementById('cookie-login-btn').disabled = false;
+            document.getElementById('cookie-login-btn').innerHTML = '🔓 Login with Cookies';
+
+            // Prep the "Continue from your browser" section for this provider
+            const syncProv = document.getElementById('cookie-sync-provider');
+            if (syncProv) syncProv.textContent = currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
+            const syncBtn = document.getElementById('cookie-sync-btn');
+            if (syncBtn) { syncBtn.disabled = false; syncBtn.innerHTML = '⚡ Sync from Browser'; }
+            loadDiscoveredSessions(currentTab);
+
+            // IMPORTANT: Hide browser view so modal is visible
+            agentHub.hideBrowser();
+
+            // Show modal
+            document.getElementById('cookie-modal-overlay').classList.add('active');
+        }
+
+        const BROWSER_LABELS = {
+            chrome: 'Chrome', chromium: 'Chromium', brave: 'Brave',
+            edge: 'Edge', opera: 'Opera', vivaldi: 'Vivaldi', arc: 'Arc'
+        };
+
+        // Discover where this provider is already logged in and render a
+        // "Continue from <Browser · Profile>" button per source.
+        async function loadDiscoveredSessions(provider) {
+            const list = document.getElementById('cookie-sync-list');
+            if (!list || !agentHub.discoverSessions) return;
+            list.innerHTML = '<div class="cookie-sync-empty">Scanning your browsers…</div>';
+
+            let sessions = [];
+            try {
+                const res = await agentHub.discoverSessions(provider);
+                sessions = (res && res.sessions) || [];
+            } catch (e) {
+                list.innerHTML = '';
+                return;
+            }
+
+            list.innerHTML = '';
+            if (sessions.length === 0) {
+                list.innerHTML = '<div class="cookie-sync-empty">No existing login found in your browsers. Sign in with your browser, then hit ⚡ Sync from Browser.</div>';
+                return;
+            }
+
+            for (const s of sessions) {
+                const label = BROWSER_LABELS[s.browser] || s.browser;
+                const profTxt = s.profileLabel && s.profileLabel !== 'Default' ? ` · ${s.profileLabel}` : '';
+                const btn = document.createElement('button');
+                btn.className = 'cookie-source' + (s.decryptable ? '' : ' locked');
+                btn.disabled = !s.decryptable;
+                if (s.decryptable) {
+                    btn.innerHTML = `<span>✨ Continue from ${label}${profTxt}</span><span class="src-meta">${s.cookieCount} cookies</span>`;
+                    btn.addEventListener('click', () => doSync(provider, { browser: s.browser, profile: s.profile }, `${label}${profTxt}`));
+                } else {
+                    btn.innerHTML = `<span>🔒 ${label}${profTxt}</span><span class="src-meta">${s.reason || 'locked'}</span>`;
+                    btn.title = s.reason || '';
+                }
+                list.appendChild(btn);
+            }
+        }
+
+        // Generic button: let the broker auto-pick the best source.
+        async function syncFromBrowser() {
+            const provider = cookieModalProvider || currentTab;
+            await doSync(provider, undefined, 'your browser');
+        }
+
+        // Run a safe verified sync through the Session Broker and report the result.
+        async function doSync(provider, source, sourceLabel) {
+            const statusDiv = document.getElementById('cookie-status');
+            const syncBtn = document.getElementById('cookie-sync-btn');
+            document.querySelectorAll('.cookie-source').forEach(b => b.disabled = true);
+            syncBtn.disabled = true;
+            syncBtn.innerHTML = '⏳ Syncing & verifying…';
+            statusDiv.className = 'cookie-status';
+            statusDiv.textContent = '';
+
+            const reset = () => {
+                syncBtn.disabled = false;
+                syncBtn.innerHTML = '⚡ Sync from Browser';
+                loadDiscoveredSessions(provider);
+            };
+
+            try {
+                const result = await agentHub.syncSession(provider, source);
+                const from = (result && (result.profileLabel && result.profileLabel !== 'Default'
+                    ? `${BROWSER_LABELS[result.browser] || result.browser} · ${result.profileLabel}`
+                    : (BROWSER_LABELS[result.browser] || result.browser))) || sourceLabel || 'your browser';
+
+                if (result && result.success) {
+                    statusDiv.className = 'cookie-status success';
+                    const verifiedTxt = result.verified ? ' — verified logged in' : '';
+                    statusDiv.textContent = `✅ Continued from ${from}${verifiedTxt}. Reloading…`;
+                    showToast(`Signed in to ${provider} from ${from}`);
+                    setTimeout(() => closeCookieModal(), 1400);
+                } else {
+                    statusDiv.className = 'cookie-status error';
+                    const rb = result && result.rolledBack ? ' Your previous session was restored.' : '';
+                    statusDiv.textContent = `❌ ${(result && result.error) || 'Sync failed'}.${rb} Try another profile, sign in with your browser, or paste cookies below.`;
+                    reset();
+                }
+            } catch (e) {
+                statusDiv.className = 'cookie-status error';
+                statusDiv.textContent = `❌ ${e.message || 'Sync failed'}`;
+                reset();
+            }
+        }
+
+        async function closeCookieModal() {
+            document.getElementById('cookie-modal-overlay').classList.remove('active');
+
+            // Restore browser view if we had a provider open
+            if (cookieModalProvider) {
+                await agentHub.showProvider(cookieModalProvider);
+            }
+        }
+
+        function closeCookieModalOutside(event) {
+            if (event.target.id === 'cookie-modal-overlay') {
+                closeCookieModal();
+            }
+        }
+
+        // Site each provider's cookies must come from
+        const PROVIDER_SITES = {
+            perplexity: 'https://www.perplexity.ai/',
+            chatgpt: 'https://chatgpt.com/',
+            claude: 'https://claude.ai/',
+            gemini: 'https://gemini.google.com/',
+            deepseek: 'https://chat.deepseek.com/',
+            qwen: 'https://qwen.ai/'
+        };
+
+        async function openProviderInChrome(event) {
+            event.preventDefault();
+            const provider = cookieModalProvider || currentTab;
+            const url = PROVIDER_SITES[provider] || PROVIDER_SITES.gemini;
+            await agentHub.openExternal(url);
+            showToast(`Opening ${provider} in your browser...`);
+        }
+
+        async function applyCookieLogin() {
+            const textarea = document.getElementById('cookie-textarea');
+            const statusDiv = document.getElementById('cookie-status');
+            const loginBtn = document.getElementById('cookie-login-btn');
+
+            const cookiesJson = textarea.value.trim();
+
+            if (!cookiesJson) {
+                statusDiv.className = 'cookie-status error';
+                statusDiv.textContent = '❌ Please paste your cookies JSON first';
+                return;
+            }
+
+            // Validate JSON format
+            try {
+                const parsed = JSON.parse(cookiesJson);
+                if (!Array.isArray(parsed)) {
+                    throw new Error('Not an array');
+                }
+                if (parsed.length === 0) {
+                    throw new Error('Empty array');
+                }
+            } catch (e) {
+                statusDiv.className = 'cookie-status error';
+                statusDiv.textContent = '❌ Invalid JSON format. Make sure you copied the full cookie export.';
+                return;
+            }
+
+            // Disable button and show loading
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '⏳ Applying cookies...';
+            statusDiv.className = 'cookie-status';
+            statusDiv.textContent = '';
+
+            try {
+                const result = await agentHub.setCookies(currentTab, cookiesJson);
+
+                if (result.success) {
+                    statusDiv.className = 'cookie-status success';
+                    statusDiv.textContent = `✅ ${result.message}`;
+
+                    // Close modal after success and update status
+                    setTimeout(async () => {
+                        closeCookieModal();
+                        await updateProviderStatus(currentTab);
+                        showToast(`${currentTab} cookies applied! Check if logged in.`);
+                    }, 1500);
+                } else {
+                    statusDiv.className = 'cookie-status error';
+                    statusDiv.textContent = `❌ ${result.error}`;
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = '🔓 Login with Cookies';
+                }
+            } catch (e) {
+                statusDiv.className = 'cookie-status error';
+                statusDiv.textContent = `❌ Error: ${e.message}`;
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = '🔓 Login with Cookies';
+            }
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

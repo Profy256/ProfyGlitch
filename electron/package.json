@@ -1,0 +1,8 @@
+{
+  "name": "profy-glitch",
+  "version": "4.1.0",
+  "main": "main-v2.cjs",
+  "type": "commonjs",
+  "author": "Kafeero Proferious",
+  "description": "Profy Glitch \u2014 6 AI providers, 1 local server, no API keys. Built by Kafeero Proferious."
+}
