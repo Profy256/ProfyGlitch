@@ -168,6 +168,66 @@ npm start
 
 <br>
 
+### Build it yourself
+
+There are **no native modules to compile**, so you don't need a C++/Python
+toolchain — just Node and Git.
+
+```bash
+git clone https://github.com/Profy256/ProfyGlitch.git
+cd ProfyGlitch
+npm install        # downloads Electron (~180 MB) — first run is slow
+npm start          # launch the app
+```
+
+Package an installer for the machine you're on (cross-building needs Docker/Wine):
+
+```bash
+npm run build            # Linux .deb (x64)        → dist/
+npm run build:installer  # Windows NSIS installer  → dist/   (run on Windows)
+```
+
+Check it's alive:
+
+```bash
+curl http://localhost:3210/v1/models   # lists your enabled providers
+npm run cli -- ask "hello"
+```
+
+<details>
+<summary><b>Platform notes for "Sync from Browser"</b></summary>
+
+<br>
+
+Importing a session from your real browser needs that browser's cookie-encryption
+key, which each OS guards differently:
+
+- **Windows** — nothing to install (DPAPI via built-in PowerShell).
+- **macOS** — approve the "Chrome Safe Storage" Keychain prompt on first import.
+- **Linux** — modern Chrome encrypts cookies (`v11`) with a key in your login
+  keyring. GNOME works out of the box. If import reports the keyring is locked:
+  ```bash
+  sudo apt install -y libsecret-tools
+  secret-tool lookup application chrome   # should print a password, not blank
+  ```
+  Make sure your login keyring is unlocked. Firefox is not supported (different
+  cookie store) — use manual Cookie Login there.
+
+Running headless (server/CI) on Linux also needs:
+```bash
+sudo apt install -y xvfb libnss3 libgbm1 libasound2t64 libgtk-3-0 \
+                    libxss1 libxkbcommon0 libatk-bridge2.0-0 libcups2 libdrm2
+xvfb-run -a npm start
+```
+
+If `npm start` fails with `Cannot read properties of undefined (reading 'commandLine')`,
+your shell exports `ELECTRON_RUN_AS_NODE=1`; launch with
+`env -u ELECTRON_RUN_AS_NODE npm start`.
+
+</details>
+
+<br>
+
 **CLI install:**
 - **Windows:** Settings → **⚡ Install CLI to PATH**, or `npm link`
 - **macOS / Linux:** `npm link` (may need `sudo npm link`)

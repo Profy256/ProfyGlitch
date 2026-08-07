@@ -172,7 +172,23 @@ function writeBackupFile(provider, backup) {
     }
 }
 
-async function backupCookies(provider, ses) {
+// `webContents` is optional — when given (the provider's view is alive and
+// loaded), also snapshot localStorage alongside cookies. Cookies alone aren't
+// always enough to stay signed in: some providers (Gemini especially) also
+// gate on tokens held in localStorage, so a cookie-only backup can restore
+// "successfully" and still bounce back to a login page. This mirrors what
+// Playwright's `context.storageState()` captures (cookies + localStorage) —
+// see palius-OS's session capture for the reference implementation.
+// SameSite=None is only legal on a Secure cookie — Chromium rejects the pair
+// with EXCLUDE_SAMESITE_NONE_INSECURE and the cookie never gets set. Fall back
+// to 'lax' for non-secure cookies instead of losing them.
+function normalizeSameSite(sameSite, secure) {
+    const value = sameSite || 'no_restriction';
+    if (value === 'no_restriction' && !secure) return 'lax';
+    return value;
+}
+
+async function backupCookies(provider, ses, webContents) {
     try {
         // Ensure backup directory exists
         if (!fs.existsSync(cookieBackupDir)) {
@@ -181,6 +197,28 @@ async function backupCookies(provider, ses) {
 
         // Get all cookies from the session
         const allCookies = await ses.cookies.get({});
+
+        let localStorageDump = null;
+        if (webContents && !webContents.isDestroyed()) {
+            try {
+                const raw = await webContents.executeJavaScript(
+                    '(() => { try { return JSON.stringify(window.localStorage); } catch (e) { return null; } })();'
+                );
+                if (raw) {
+                    const obj = JSON.parse(raw);
+                    if (obj && Object.keys(obj).length > 0) localStorageDump = obj;
+                }
+            } catch (e) {
+                // Page not ready, or origin denies access — fall through and
+                // keep whatever was captured last time (below).
+            }
+        }
+        // A page that hasn't finished loading yet reports empty localStorage —
+        // don't let that clobber a previously good snapshot.
+        if (!localStorageDump) {
+            const prev = readBackupFile(provider);
+            if (prev && prev.localStorage) localStorageDump = prev.localStorage;
+        }
 
         // Save them with metadata
         const backup = {
@@ -196,7 +234,8 @@ async function backupCookies(provider, ses) {
                 sameSite: c.sameSite || 'no_restriction',
                 // Use 1 year expiry for session cookies — prevents premature logout
                 expirationDate: c.expirationDate || (Math.floor(Date.now() / 1000) + 365 * 24 * 60 * 60)
-            }))
+            })),
+            ...(localStorageDump ? { localStorage: localStorageDump } : {})
         };
 
         writeBackupFile(provider, backup);
@@ -225,18 +264,29 @@ async function restoreCookies(provider, ses) {
         // Check if there are already valid AUTH cookies in the session
         // Don't just count all cookies — Google sets many tracking/consent cookies
         // that don't indicate login status
+        // Only cookies that genuinely prove a *logged-in account* belong here.
+        // `__cf_bm` (Cloudflare bot management), `aws-waf-token`, `smidV2` and
+        // bare session ids are handed to anonymous visitors too — listing them
+        // made this check pass for a signed-out session, so the real backup was
+        // skipped and the user stayed logged out. That hit chatgpt, claude,
+        // deepseek and qwen. When in doubt, list nothing: restoring a backup is
+        // the safe direction.
         const providerAuthDomains = {
-            perplexity: { domain: 'perplexity.ai', authCookies: ['__Secure-next-auth.session-token', 'pplx_'] },
-            chatgpt: { domain: 'openai.com', authCookies: ['__Secure-next-auth.session-token', '__cf_bm'] },
-            claude: { domain: 'claude.ai', authCookies: ['sessionKey', '__cf_bm'] },
-            gemini: { domain: 'google.com', authCookies: ['SID', 'HSID', 'SSID', '__Secure-1PSID', '__Secure-3PSID'] },
-            deepseek: { domain: 'deepseek.com', authCookies: ['ds_session_id', 'userToken', '__cf_bm'] },
-            qwen: { domain: 'qwen.ai', authCookies: ['TONGYI_TOKEN', 'session_id', '__cf_bm'] }
+            perplexity: { domains: ['perplexity.ai'], authCookies: ['__Secure-next-auth.session-token'] },
+            // ChatGPT serves from chatgpt.com now; matching only openai.com
+            // never saw the session cookie at all.
+            chatgpt: { domains: ['chatgpt.com', 'openai.com'], authCookies: ['__Secure-next-auth.session-token'] },
+            claude: { domains: ['claude.ai'], authCookies: ['sessionKey'] },
+            gemini: { domains: ['google.com'], authCookies: ['SID', 'HSID', 'SSID', '__Secure-1PSID', '__Secure-3PSID'] },
+            // DeepSeek's real credential is a bearer token in localStorage, not
+            // a cookie — there is nothing here that proves login.
+            deepseek: { domains: ['deepseek.com'], authCookies: [] },
+            qwen: { domains: ['qwen.ai', 'aliyun.com'], authCookies: ['TONGYI_TOKEN'] }
         };
         const authConfig = providerAuthDomains[provider];
-        if (authConfig) {
+        if (authConfig && authConfig.authCookies.length > 0) {
             const existing = await ses.cookies.get({});
-            const domainCookies = existing.filter(c => c.domain.includes(authConfig.domain));
+            const domainCookies = existing.filter(c => authConfig.domains.some(d => c.domain.includes(d)));
             const hasAuth = authConfig.authCookies.some(name =>
                 domainCookies.some(c => c.name.startsWith(name) || c.name === name)
             );
@@ -255,15 +305,16 @@ async function restoreCookies(provider, ses) {
                 const domain = cookie.domain.startsWith('.') ? cookie.domain.substring(1) : cookie.domain;
                 const url = `http${cookie.secure !== false ? 's' : ''}://${domain}${cookie.path || '/'}`;
 
+                const secure = cookie.secure !== false;
                 await ses.cookies.set({
                     url,
                     name: cookie.name,
                     value: cookie.value,
                     domain: cookie.domain,
                     path: cookie.path || '/',
-                    secure: cookie.secure !== false,
+                    secure,
                     httpOnly: cookie.httpOnly === true,
-                    sameSite: cookie.sameSite || 'no_restriction',
+                    sameSite: normalizeSameSite(cookie.sameSite, secure),
                     // Refresh expiration on restore — 1 year
                     expirationDate: Math.max(cookie.expirationDate || 0, oneYearFromNow)
                 });
@@ -288,6 +339,43 @@ async function restoreCookies(provider, ses) {
         console.error(`[Cookie Restore] Error restoring ${provider}:`, e.message);
         return false;
     }
+}
+
+// Cookies alone can restore "successfully" and still leave the page bounced
+// back to a login screen (this is what was happening to Gemini) — the
+// account can also depend on a token that only ever lived in localStorage.
+// Inject it directly into the page's own storage, mirroring how
+// `applyProviderCookies` injects into the session's cookie store.
+async function restoreLocalStorage(provider, webContents) {
+    try {
+        const backup = readBackupFile(provider);
+        if (!backup || !backup.localStorage) return false;
+        const entries = Object.entries(backup.localStorage);
+        if (entries.length === 0) return false;
+
+        const script = entries
+            .map(([k, v]) => `try { window.localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)}); } catch (e) {}`)
+            .join(' ');
+        await webContents.executeJavaScript(`(() => { ${script} })();`);
+
+        console.log(`[Cookie Restore] Restored ${entries.length} localStorage keys for ${provider}`);
+        return true;
+    } catch (e) {
+        console.error(`[Cookie Restore] localStorage restore failed for ${provider}:`, e.message);
+        return false;
+    }
+}
+
+// Wire a one-shot localStorage restore into a freshly created view's first
+// page load. `dom-ready` fires once per navigation and is the same point
+// browser-manager.cjs already uses to inject its stealth script — early
+// enough that the page's own bootstrap script sees the restored values.
+function attachLocalStorageRestore(provider, view) {
+    if (!view || view.webContents.isDestroyed()) return;
+    view.webContents.once('dom-ready', () => {
+        if (view.webContents.isDestroyed()) return;
+        restoreLocalStorage(provider, view.webContents).catch(() => {});
+    });
 }
 
 
@@ -453,6 +541,7 @@ function createWindow() {
                 }
 
                 const view = browserManager.createView(provider);
+                attachLocalStorageRestore(provider, view);
 
                 if (view) {
                     // Add view to window (REQUIRED for it to render!)
@@ -501,7 +590,7 @@ function createWindow() {
                         const ses = session.fromPartition(config.partition, { cache: true });
                         const cookies = await ses.cookies.get({});
                         if (cookies.length > 5) {
-                            await backupCookies(provider, ses);
+                            await backupCookies(provider, ses, browserManager.getWebContents(provider));
                         }
                     }
                 } catch (e) { }
@@ -631,9 +720,11 @@ async function handleMCPRequest(request) {
                     activeProvider: browserManager.activeProvider
                 };
 
-            case 'initProvider':
-                browserManager.createView(provider);
+            case 'initProvider': {
+                const mcpView = browserManager.createView(provider);
+                attachLocalStorageRestore(provider, mcpView);
                 return { success: true, provider };
+            }
 
             case 'isLoggedIn':
                 const loggedIn = await browserManager.isLoggedIn(provider);
@@ -2615,7 +2706,8 @@ ipcMain.handle('init-provider', async (event, provider) => {
             }
         }
 
-        browserManager.createView(provider);
+        const view = browserManager.createView(provider);
+        attachLocalStorageRestore(provider, view);
         return { success: true, provider };
     } catch (e) {
         return { success: false, error: e.message };
@@ -2777,15 +2869,19 @@ async function applyProviderCookies(provider, cookies) {
             const url = `http${cookie.secure !== false ? 's' : ''}://${domain}${cookie.path || '/'}`;
 
             // Prepare cookie object for Electron
+            const secure = cookie.secure !== false;
             const cookieDetails = {
                 url: url,
                 name: cookie.name,
                 value: cookie.value,
                 domain: cookie.domain,
                 path: cookie.path || '/',
-                secure: cookie.secure !== false,
+                secure,
                 httpOnly: cookie.httpOnly === true,
-                sameSite: cookie.sameSite || 'no_restriction'
+                // Chromium rejects SameSite=None outright unless the cookie is
+                // also Secure, so defaulting every cookie to 'no_restriction'
+                // silently dropped the non-secure ones on the floor.
+                sameSite: normalizeSameSite(cookie.sameSite, secure)
             };
 
             // IMPORTANT: Always set an expirationDate!
@@ -2827,25 +2923,111 @@ async function applyProviderCookies(provider, cookies) {
     };
 }
 
+// Push localStorage entries into the provider's live page. Needed because not
+// every provider keeps its session in cookies — DeepSeek's credential is a
+// bearer token under localStorage['userToken'], so a cookie-only import can
+// never log it in. Mirrors the cookie side of `applyProviderCookies`.
+async function applyProviderLocalStorage(provider, entries) {
+    const wc = browserManager.getWebContents(provider);
+    if (!wc || wc.isDestroyed()) return 0;
+
+    const pairs = Object.entries(entries);
+    if (pairs.length === 0) return 0;
+
+    const script = pairs
+        .map(([k, v]) => `try { localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(String(v))}); } catch (e) {}`)
+        .join(' ');
+    await wc.executeJavaScript(`(() => { ${script} })();`);
+    return pairs.length;
+}
+
+// Accepts the several shapes a "session export" actually arrives in and reduces
+// them to { cookies, localStorage }. Kept in the main process so the REST/CLI
+// callers get the same handling as the paste box in the UI.
+function normalizeSessionPaste(parsed) {
+    const out = { cookies: [], localStorage: {} };
+
+    if (Array.isArray(parsed)) {
+        out.cookies = parsed;
+        return out;
+    }
+    if (!parsed || typeof parsed !== 'object') return out;
+
+    // Playwright / palius-OS storageState: { cookies: [...], origins: [{ origin, localStorage: [{name, value}] }] }
+    if (Array.isArray(parsed.origins)) {
+        for (const o of parsed.origins) {
+            for (const item of (o && o.localStorage) || []) {
+                if (item && item.name != null) out.localStorage[item.name] = item.value;
+            }
+        }
+    }
+    // A bare localStorage map, or the array-of-{name,value} form.
+    if (parsed.localStorage && typeof parsed.localStorage === 'object') {
+        if (Array.isArray(parsed.localStorage)) {
+            for (const item of parsed.localStorage) {
+                if (item && item.name != null) out.localStorage[item.name] = item.value;
+            }
+        } else {
+            Object.assign(out.localStorage, parsed.localStorage);
+        }
+    }
+
+    const wrapper = ['cookies', 'data', 'cookieList', 'items'].find(k => Array.isArray(parsed[k]));
+    if (wrapper) out.cookies = parsed[wrapper];
+    else if (typeof parsed.name === 'string' && parsed.value !== undefined) out.cookies = [parsed];
+
+    return out;
+}
+
 ipcMain.handle('set-cookies', async (event, provider, cookiesJson) => {
     try {
         if (!browserManager.providers[provider]) {
             return { success: false, error: 'Unknown provider' };
         }
 
-        // Parse cookies from JSON (exported from cookie extensions)
+        // Parse cookies from JSON (exported from cookie extensions). Parse
+        // failure and "valid JSON, wrong shape" are reported separately —
+        // they used to share one misleading "Invalid JSON" message.
         let cookies;
         try {
             cookies = JSON.parse(cookiesJson);
         } catch (e) {
-            return { success: false, error: 'Invalid JSON format. Please paste valid cookie JSON.' };
+            return { success: false, error: 'That\'s not valid JSON. Export as "JSON" (not Netscape/Header String) from your cookie extension.' };
         }
 
-        if (!Array.isArray(cookies)) {
-            return { success: false, error: 'Cookies should be an array. Try exporting from EditThisCookie or Cookie-Editor extension.' };
+        // Reduce whichever export shape this is to cookies + localStorage.
+        const { cookies: cookieList, localStorage: lsEntries } = normalizeSessionPaste(cookies);
+        const lsCount = Object.keys(lsEntries).length;
+
+        if (cookieList.length === 0 && lsCount === 0) {
+            return { success: false, error: 'That JSON parsed fine, but held no cookies or localStorage entries. Try the extension\'s "Export" (EditThisCookie / Cookie-Editor).' };
         }
 
-        return await applyProviderCookies(provider, cookies);
+        // Cookies first: applyProviderCookies reloads the view, which gives the
+        // page a fresh document to write localStorage into.
+        let result = { success: true, message: '', setCount: 0, errorCount: 0 };
+        if (cookieList.length > 0) {
+            result = await applyProviderCookies(provider, cookieList);
+            if (!result.success) return result;
+        }
+
+        if (lsCount > 0) {
+            const applied = await applyProviderLocalStorage(provider, lsEntries);
+            result.message = `${result.message || ''} Applied ${applied} localStorage entries.`.trim();
+            result.localStorageCount = applied;
+
+            // Persist them so the session survives a restart, then reload so the
+            // page's bootstrap actually reads the token we just wrote.
+            const config = browserManager.providers[provider];
+            if (config) {
+                const ses = session.fromPartition(config.partition, { cache: true });
+                await backupCookies(provider, ses, browserManager.getWebContents(provider));
+            }
+            const wc = browserManager.getWebContents(provider);
+            if (wc && !wc.isDestroyed()) wc.reload();
+        }
+
+        return result;
     } catch (e) {
         console.error('[Cookie] Error:', e);
         return { success: false, error: e.message };
@@ -2857,7 +3039,12 @@ ipcMain.handle('set-cookies', async (event, provider, cookiesJson) => {
 let sessionBroker = null;
 function getSessionBroker() {
     if (!sessionBroker) {
-        sessionBroker = new SessionBroker({ session, browserManager, applyProviderCookies });
+        sessionBroker = new SessionBroker({
+            session,
+            browserManager,
+            applyProviderCookies,
+            applyProviderLocalStorage
+        });
     }
     return sessionBroker;
 }
@@ -3311,7 +3498,7 @@ app.on('before-quit', async (event) => {
                 if (config) {
                     const ses = session.fromPartition(config.partition, { cache: true });
                     await ses.cookies.flushStore();
-                    await backupCookies(provider, ses);
+                    await backupCookies(provider, ses, browserManager.getWebContents(provider));
                 }
             } catch (e) {
                 console.error(`[Quit] Cookie backup failed for ${provider}:`, e.message);

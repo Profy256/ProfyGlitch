@@ -382,6 +382,15 @@ class BrowserManager {
         });
 
 
+        // setWindowOpenHandler only sees a popup's *opening* URL. Providers that
+        // start the flow on their own domain and only then redirect to Google
+        // (Qwen does) slipped past the check above and stranded the user on
+        // Google's "Couldn't sign you in" page inside an Electron popup, with no
+        // way forward. Watch the popup for the whole of its life instead.
+        view.webContents.on('did-create-window', (childWindow) => {
+            this.guardAuthPopup(provider, childWindow);
+        });
+
         view.webContents.on('console-message', (event, level, message) => {
             if (level >= 2) {
                 console.log(`[${provider}] Console:`, message.substring(0, 100));
@@ -400,6 +409,42 @@ class BrowserManager {
         view.webContents.loadURL(config.url);
 
         return view;
+    }
+
+    /**
+     * Hand a popup that has wandered into Google sign-in over to the real
+     * browser. Google refuses OAuth in any embedded window, so letting the popup
+     * continue only produces a dead end the user cannot act on.
+     */
+    guardAuthPopup(provider, win) {
+        if (!win || win.isDestroyed()) return;
+        let handled = false;
+
+        const handoff = (url) => {
+            if (handled) return;
+            handled = true;
+            console.log(`[${provider}] Popup redirected into Google sign-in → system browser`);
+            shell.openExternal(url).catch(() => { });
+            if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+                this.mainWindow.webContents.send('provider-auth-blocked', { provider, reason: 'google-embedded' });
+            }
+            if (!win.isDestroyed()) win.close();
+        };
+
+        const isGoogleAuth = (url) => /accounts\.google\.com|accounts\.youtube\.com/i.test(url);
+
+        // will-navigate catches client-side navigation; will-redirect catches the
+        // server-side 302 that a provider's OAuth entry point actually uses.
+        win.webContents.on('will-navigate', (event, url) => {
+            if (isGoogleAuth(url)) { event.preventDefault(); handoff(url); }
+        });
+        win.webContents.on('will-redirect', (event, url) => {
+            if (isGoogleAuth(url)) { event.preventDefault(); handoff(url); }
+        });
+        // Backstop: if one slipped through, we still land on the rejection page.
+        win.webContents.on('did-navigate', (event, url) => {
+            if (isGoogleAuth(url) || BrowserManager.isGoogleAuthRejection(url)) handoff(url);
+        });
     }
 
     /** Google's "This browser or app may not be secure" dead-end page */

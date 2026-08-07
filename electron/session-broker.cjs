@@ -25,6 +25,9 @@ const AUTH_METHODS = {
     claude:     { cookieImport: true, embeddedLogin: true, browserSignIn: true, apiKey: false },
     // Google blocks in-app sign-in, so no embedded email/password for Gemini.
     gemini:     { cookieImport: true, embeddedLogin: false, browserSignIn: true, apiKey: false },
+    // DeepSeek authenticates with a bearer token kept in localStorage rather
+    // than a cookie. Import covers that too now (chrome-localstorage.cjs), so
+    // the session does transfer — but cookies alone would never have done it.
     deepseek:   { cookieImport: true, embeddedLogin: true, browserSignIn: true, apiKey: false },
     qwen:       { cookieImport: true, embeddedLogin: true, browserSignIn: true, apiKey: false }
 };
@@ -36,10 +39,13 @@ class SessionBroker {
      * @param {object} deps.browserManager  BrowserManager instance
      * @param {(provider:string, cookies:Array)=>Promise<object>} deps.applyProviderCookies
      */
-    constructor({ session, browserManager, applyProviderCookies }) {
+    constructor({ session, browserManager, applyProviderCookies, applyProviderLocalStorage }) {
         this.session = session;
         this.browserManager = browserManager;
         this.applyProviderCookies = applyProviderCookies;
+        // Optional: providers whose credential lives in localStorage (DeepSeek)
+        // cannot be signed in by cookies alone.
+        this.applyProviderLocalStorage = applyProviderLocalStorage || (async () => 0);
     }
 
     getAuthMethods(provider) {
@@ -117,22 +123,60 @@ class SessionBroker {
             before = await this.snapshot(provider);
         } catch (_) { /* non-fatal; we just won't be able to roll back */ }
 
-        // 2) Read + decrypt from the real browser (throws with a clear message).
-        let cookies;
+        // 2) Read + decrypt from the real browser. A provider can authenticate
+        //    purely out of localStorage (DeepSeek), so a cookie-import failure
+        //    is only fatal once localStorage has come back empty too.
+        let cookies = [];
+        let cookieError = null;
         try {
             cookies = await cookieImport.importCookies(provider, src.browser, src.profile);
         } catch (e) {
-            return { success: false, error: e.message, browser: src.browser, profile: src.profile };
+            cookieError = e.message;
+        }
+
+        const localStorageEntries = cookieImport.importLocalStorage(provider, src.browser, src.profile);
+        const lsCount = Object.keys(localStorageEntries).length;
+
+        if (cookies.length === 0 && lsCount === 0) {
+            return {
+                success: false,
+                error: cookieError || `No ${provider} session found in ${src.browser}. Sign in there first, then try again.`,
+                browser: src.browser,
+                profile: src.profile
+            };
         }
 
         // 3) Inject (clears partition, sets, reloads the view).
-        const applied = await this.applyProviderCookies(provider, cookies);
-        if (!applied || applied.success === false) {
-            return { success: false, error: (applied && applied.error) || 'Failed to apply cookies', browser: src.browser, profile: src.profile };
+        let applied = { success: true, setCount: 0, errorCount: 0 };
+        if (cookies.length > 0) {
+            applied = await this.applyProviderCookies(provider, cookies);
+            if (!applied || applied.success === false) {
+                return { success: false, error: (applied && applied.error) || 'Failed to apply cookies', browser: src.browser, profile: src.profile };
+            }
+        }
+
+        // 3b) Then localStorage, onto the document the reload above produced.
+        //     Reload again so the page's bootstrap reads the token we just wrote.
+        console.log(`[Sync] ${provider}: ${cookies.length} cookies, ${lsCount} localStorage entries from ${src.browser}/${src.profile}`);
+
+        if (lsCount > 0) {
+            try {
+                const n = await this.applyProviderLocalStorage(provider, localStorageEntries);
+                console.log(`[Sync] ${provider}: applied ${n} localStorage entries`);
+                const wc = this.browserManager.getWebContents(provider);
+                if (wc && !wc.isDestroyed()) {
+                    await new Promise(resolve => {
+                        wc.once('did-finish-load', resolve);
+                        wc.reload();
+                        setTimeout(resolve, 10000); // don't hang the sync on a slow page
+                    });
+                }
+            } catch (_) { /* verification below is the real arbiter */ }
         }
 
         // 4) Verify the account is actually logged in.
         const verified = await this.verify(provider);
+        console.log(`[Sync] ${provider}: verified=${verified}`);
 
         // 5) Roll back only on a definite failure. `null` = couldn't verify (no
         //    view) — keep the import rather than destroying a possibly-good session.

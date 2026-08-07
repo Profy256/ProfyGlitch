@@ -1661,6 +1661,13 @@ ws.onmessage = (e) => console.log(JSON.parse(e.data));</code>
                         <li>Click the cookie extension icon → <strong>Export</strong> (as JSON)</li>
                         <li>Paste the copied JSON below</li>
                     </ol>
+                    <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
+                        <strong>🔑 DeepSeek</strong> keeps its login in localStorage, not cookies —
+                        cookies alone won't sign you in. On <code>chat.deepseek.com</code> in Chrome open
+                        DevTools (F12) → Console, run:
+                        <br><code>copy(JSON.stringify({localStorage:{userToken:localStorage.getItem('userToken')}}))</code>
+                        <br>…then paste that here.
+                    </div>
                 </div>
 
                 <textarea class="cookie-textarea" id="cookie-textarea"
@@ -2262,18 +2269,54 @@ ws.onmessage = (e) => console.log(JSON.parse(e.data));</code>
                 return;
             }
 
-            // Validate JSON format
+            // Validate JSON format — parse and shape-check are reported separately,
+            // since "valid JSON, wrong shape" (e.g. an export wrapped as
+            // {"cookies":[...]}) is not the same problem as malformed JSON and
+            // was previously shown as the same misleading "Invalid JSON" message.
+            let parsed;
             try {
-                const parsed = JSON.parse(cookiesJson);
-                if (!Array.isArray(parsed)) {
-                    throw new Error('Not an array');
-                }
-                if (parsed.length === 0) {
-                    throw new Error('Empty array');
-                }
+                parsed = JSON.parse(cookiesJson);
             } catch (e) {
                 statusDiv.className = 'cookie-status error';
-                statusDiv.textContent = '❌ Invalid JSON format. Make sure you copied the full cookie export.';
+                statusDiv.textContent = '❌ That\'s not valid JSON. If your extension offers a "Netscape" or "Header String" export option, switch it to "JSON" and re-copy.';
+                return;
+            }
+
+            // Common export shapes that aren't a bare top-level array — unwrap
+            // them instead of rejecting valid JSON outright. `data` is
+            // Cookie-Editor's export ({url, version, data:[...]}); `cookies` is
+            // EditThisCookie/Playwright storageState.
+            if (!Array.isArray(parsed)) {
+                const obj = parsed && typeof parsed === 'object' ? parsed : null;
+                const wrapper = obj
+                    ? ['cookies', 'data', 'cookieList', 'items'].find(k => Array.isArray(obj[k]))
+                    : null;
+                // storageState / localStorage-bearing exports go through as-is —
+                // the main process pulls both halves out. Providers like DeepSeek
+                // keep their token in localStorage, not cookies.
+                const hasStorage = obj && (Array.isArray(obj.origins) || (obj.localStorage && typeof obj.localStorage === 'object'));
+                if (hasStorage) {
+                    /* leave `parsed` alone; send the whole object */
+                } else if (wrapper) {
+                    parsed = obj[wrapper];
+                } else if (obj && typeof obj.name === 'string') {
+                    parsed = [obj]; // a single cookie object
+                } else {
+                    // Name what we actually got — "not a cookie array" alone
+                    // gives no clue which of many export shapes was pasted.
+                    const shape = parsed === null ? 'null'
+                        : Array.isArray(parsed) ? 'an array'
+                            : typeof parsed === 'object'
+                                ? `an object with keys: ${Object.keys(parsed).slice(0, 6).join(', ') || '(none)'}`
+                                : `a ${typeof parsed}`;
+                    statusDiv.className = 'cookie-status error';
+                    statusDiv.textContent = `❌ Valid JSON, but not a cookie list — got ${shape}. Expected an array of cookie objects. Use the extension's "Export" (not "Copy"), or just use "Sync from Browser" above.`;
+                    return;
+                }
+            }
+            if (Array.isArray(parsed) && parsed.length === 0) {
+                statusDiv.className = 'cookie-status error';
+                statusDiv.textContent = '❌ That cookie export is empty.';
                 return;
             }
 
@@ -2284,7 +2327,10 @@ ws.onmessage = (e) => console.log(JSON.parse(e.data));</code>
             statusDiv.textContent = '';
 
             try {
-                const result = await agentHub.setCookies(currentTab, cookiesJson);
+                // Send the normalized/unwrapped array, not the raw pasted text —
+                // `parsed` may have been unwrapped from {"cookies":[...]} or a
+                // single cookie object above.
+                const result = await agentHub.setCookies(currentTab, JSON.stringify(parsed));
 
                 if (result.success) {
                     statusDiv.className = 'cookie-status success';

@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+const chromeLocalStorage = require('./chrome-localstorage.cjs');
 
 // ── Which cookie domains actually carry each provider's login session ────────
 // host_key in Chrome's DB is matched by suffix against these.
@@ -31,6 +32,19 @@ const PROVIDER_DOMAINS = {
     gemini: ['google.com', 'gemini.google.com', 'accounts.google.com', 'googleusercontent.com', 'youtube.com'],
     deepseek: ['deepseek.com'],
     qwen: ['qwen.ai', 'aliyun.com', 'tongyi.aliyun.com', 'dashscope.aliyun.com']
+};
+
+// ── Which localStorage origins carry each provider's session ────────────────
+// Cookies are not the whole story: DeepSeek's credential is a bearer token in
+// localStorage['userToken'], and several providers keep useful session state
+// there. Matched exactly (localStorage is partitioned per origin, not per site).
+const PROVIDER_ORIGINS = {
+    perplexity: ['https://www.perplexity.ai', 'https://perplexity.ai'],
+    chatgpt: ['https://chatgpt.com', 'https://chat.openai.com'],
+    claude: ['https://claude.ai'],
+    gemini: ['https://gemini.google.com'],
+    deepseek: ['https://chat.deepseek.com'],
+    qwen: ['https://qwen.ai', 'https://chat.qwen.ai', 'https://tongyi.aliyun.com']
 };
 
 // ── Browser registry: where each browser keeps its profile, and the OS-keychain
@@ -152,11 +166,38 @@ function listAvailableBrowsers() {
 
 // ── Key derivation / decryption, per platform ────────────────────────────────
 
+// Reads the browser's "Safe Storage" password out of the login keyring by
+// talking to the Secret Service over D-Bus through python3's GObject bindings
+// (python3-gi ships by default on GNOME/Ubuntu). This exists because
+// `secret-tool` — the obvious way to do this — comes from `libsecret-tools`,
+// which is NOT installed by default, so relying on it alone silently downgraded
+// every GNOME user to the 'peanuts' fallback and made v11 cookies undecryptable.
+//
+// A single process must both open the session and read the secret: the Secret
+// Service ties the session to the D-Bus connection, so one `gdbus` call per step
+// fails with NoSession. Prints the password on stdout and nothing else.
+const SECRET_SERVICE_PY = `
+import sys
+import gi
+gi.require_version('Secret', '1')
+from gi.repository import Secret
+service = Secret.Service.get_sync(Secret.ServiceFlags.OPEN_SESSION, None)
+items = service.search_sync(
+    None, {'application': sys.argv[1]},
+    Secret.SearchFlags.ALL | Secret.SearchFlags.UNLOCK | Secret.SearchFlags.LOAD_SECRETS,
+    None)
+for item in items:
+    value = item.get_secret()
+    if value and value.get_text():
+        sys.stdout.write(value.get_text())
+        break
+`;
+
 // Linux v11 cookies are encrypted with a key derived from a password kept in the
 // OS keyring (GNOME Keyring / KWallet). v10 cookies use the fixed 'peanuts'
-// password. We read the keyring password via `secret-tool` when available and
-// fall back to 'peanuts' (which still unlocks v10, and is the best we can do for
-// v11 without keyring access).
+// password. Try the keyring first (via `secret-tool`, then D-Bus), and fall back
+// to 'peanuts' — which still unlocks v10, and is the best we can do for v11
+// without keyring access.
 function linuxPassword(libsecretApp) {
     try {
         const out = execFileSync('secret-tool', ['lookup', 'application', libsecretApp], {
@@ -164,7 +205,18 @@ function linuxPassword(libsecretApp) {
         });
         const pw = (out || '').trim();
         if (pw) return pw;
-    } catch (_) { /* secret-tool missing or nothing stored */ }
+    } catch (_) { /* secret-tool missing (not installed by default) or nothing stored */ }
+
+    for (const python of ['python3', 'python']) {
+        try {
+            const out = execFileSync(python, ['-c', SECRET_SERVICE_PY, libsecretApp], {
+                encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10000
+            });
+            const pw = (out || '').trim();
+            if (pw) return pw;
+        } catch (_) { /* no python, no gi bindings, or keyring locked/denied */ }
+    }
+
     return 'peanuts';
 }
 
@@ -200,19 +252,36 @@ function dpapiUnprotect(buf) {
     return Buffer.from(out.trim(), 'base64');
 }
 
-// Chrome (M127+) prepends a 32-byte SHA-256 of the cookie's domain to the
-// plaintext to bind cookies to their host. Strip it when present — detected by
-// the leading bytes being non-printable while the tail decodes as clean text.
-function stripDomainHash(buf) {
+// Chrome (M127+) prepends a 32-byte SHA-256 of the cookie's host_key to the
+// plaintext to bind cookies to their host. Strip it when present.
+//
+// This used to guess by counting non-printable bytes in the first 32 and
+// requiring more than 4. A SHA-256 digest is random bytes, of which only ~10%
+// fall in that control-char range — about 3.4 per 32 — so the guess came up
+// short far more often than not, left the digest glued to the front of the
+// value, and every affected cookie was then thrown out by isCleanCookieValue.
+// Measured against a real profile it dropped 11 of 12 Google cookies, taking
+// the whole login with them. The digest is exactly SHA-256(host_key), so
+// verify it instead of guessing.
+function stripDomainHash(buf, host) {
     if (buf.length <= 32) return buf;
-    const head = buf.slice(0, 32);
-    const nonPrintable = head.filter(b => b < 0x09 || (b > 0x0d && b < 0x20)).length;
-    if (nonPrintable > 4) return buf.slice(32);
+
+    if (host) {
+        const expected = crypto.createHash('sha256').update(host).digest();
+        if (buf.subarray(0, 32).equals(expected)) return buf.subarray(32);
+    }
+
+    // No host_key to check against, or a layout we don't know: keep the value
+    // as-is unless dropping 32 bytes is what turns garbage into a clean value.
+    if (isCleanCookieValue(buf.toString('utf8'))) return buf;
+    const stripped = buf.subarray(32);
+    if (isCleanCookieValue(stripped.toString('utf8'))) return stripped;
     return buf;
 }
 
-// Decrypt one encrypted_value blob into a UTF-8 string.
-function decryptValue(encrypted, ctx) {
+// Decrypt one encrypted_value blob into a UTF-8 string. `host` is the cookie's
+// host_key, used to recognise and strip Chrome's domain-binding hash.
+function decryptValue(encrypted, ctx, host) {
     if (!encrypted || encrypted.length === 0) return '';
     const prefix = encrypted.slice(0, 3).toString('latin1');
 
@@ -225,7 +294,7 @@ function decryptValue(encrypted, ctx) {
             const decipher = crypto.createDecipheriv('aes-256-gcm', ctx.key, nonce);
             decipher.setAuthTag(tag);
             const dec = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-            return stripDomainHash(dec).toString('utf8');
+            return stripDomainHash(dec, host).toString('utf8');
         }
         // Legacy Windows: the whole value is DPAPI-wrapped.
         return dpapiUnprotect(encrypted).toString('utf8');
@@ -240,7 +309,7 @@ function decryptValue(encrypted, ctx) {
     // Remove PKCS#7 padding.
     const pad = dec[dec.length - 1];
     if (pad > 0 && pad <= 16) dec = dec.slice(0, dec.length - pad);
-    return stripDomainHash(dec).toString('utf8');
+    return stripDomainHash(dec, host).toString('utf8');
 }
 
 // Build the per-browser decryption context (the AES key or CBC password).
@@ -355,7 +424,7 @@ async function openAndExtract(provider, browserInfo, profile) {
                 if ((!value || value.length === 0) && enc && enc.length) {
                     encryptedTotal++;
                     try {
-                        const decrypted = decryptValue(Buffer.from(enc), ctx);
+                        const decrypted = decryptValue(Buffer.from(enc), ctx, host);
                         // Reject garbage from a wrong key instead of injecting it.
                         if (!isCleanCookieValue(decrypted)) continue;
                         value = decrypted;
@@ -447,15 +516,22 @@ async function discoverProviderSessions(provider) {
         for (const prof of listProfiles(info.base)) {
             try {
                 const { cookies, encryptedTotal, encryptedOk } = await openAndExtract(provider, info, prof.dir);
-                const hasAny = cookies.length > 0 || encryptedTotal > 0;
+                // localStorage counts as a session on its own: DeepSeek's token
+                // lives there, so a profile with few cookies can still be a
+                // perfectly good source.
+                const localStorageCount = Object.keys(importLocalStorage(provider, browser, prof.dir)).length;
+
+                const hasAny = cookies.length > 0 || encryptedTotal > 0 || localStorageCount > 0;
                 if (!hasAny) continue; // provider never signed in on this profile
 
-                const decryptable = cookies.length > 0 && (encryptedTotal === 0 || encryptedOk > 0);
+                const decryptable = (cookies.length > 0 && (encryptedTotal === 0 || encryptedOk > 0))
+                    || localStorageCount > 0;
                 results.push({
                     browser,
                     profile: prof.dir,
                     profileLabel: prof.label,
                     cookieCount: Math.max(cookies.length, encryptedTotal),
+                    localStorageCount,
                     decryptable,
                     reason: decryptable ? null
                         : (process.platform === 'linux'
@@ -486,10 +562,37 @@ function cleanup(tmpPath) {
     }
 }
 
+/**
+ * Read a provider's localStorage out of the real browser profile. Merges every
+ * origin that provider uses into one flat map, in listed order.
+ *
+ * Never throws: localStorage is a supplement to the cookie import for most
+ * providers, so a failure here must not take a working cookie import down with
+ * it. Callers check for an empty object.
+ */
+function importLocalStorage(provider, browserName, profile = 'Default') {
+    const origins = PROVIDER_ORIGINS[provider];
+    if (!origins) return {};
+    const browserInfo = browserRegistry()[browserName];
+    if (!browserInfo) return {};
+
+    try {
+        const byOrigin = chromeLocalStorage.readLocalStorage(browserInfo.base, profile, origins);
+        const merged = {};
+        for (const origin of origins) Object.assign(merged, byOrigin[origin] || {});
+        return merged;
+    } catch (e) {
+        console.error(`[LocalStorage Import] ${provider}/${browserName}/${profile}:`, e.message);
+        return {};
+    }
+}
+
 module.exports = {
     importCookies,
+    importLocalStorage,
     listAvailableBrowsers,
     listProfiles,
     discoverProviderSessions,
-    PROVIDER_DOMAINS
+    PROVIDER_DOMAINS,
+    PROVIDER_ORIGINS
 };
