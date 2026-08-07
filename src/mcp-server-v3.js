@@ -1,5 +1,5 @@
-// Profy Glitch MCP Server — Built by Kafeero Proferious
 #!/usr/bin/env node
+// Profy Glitch MCP Server — Built by Kafeero Proferious
 // Profy Glitch MCP Server v4.1.0 — IPC bridge to Electron Agent Hub
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
