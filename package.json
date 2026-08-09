@@ -71,21 +71,21 @@
         }
       ],
       "icon": "build/icons",
-      "category": "Network",
+      "category": "Network;Utility;Development;",
       "synopsis": "6 AI providers, 1 local server, no API keys",
+      "description": "6 AI providers, 1 local server, no API keys",
       "maintainer": "Kafeero Proferious <kafeero@profymcp.in>",
       "desktop": {
         "Name": "Profy Glitch",
         "GenericName": "AI Assistant Hub",
-        "Comment": "6 AI providers, 1 local server, no API keys",
-        "Categories": "Network;Utility;Development;",
-        "Keywords": "AI;ChatGPT;Claude;Gemini;Perplexity;DeepSeek;Qwen;MCP;",
+        "Keywords": "AI;ChatGPT;Claude;Gemini;Perplexity;DeepSeek;Qwen;MCP;LLM;chatbot;assistant;profy;glitch;",
         "StartupWMClass": "Profy Glitch",
         "StartupNotify": "true"
       }
     },
     "deb": {
-      "afterInstall": "build/linux/after-install.sh"
+      "afterInstall": "build/linux/after-install.sh",
+      "afterRemove": "build/linux/after-remove.sh"
     },
     "nsis": {
       "oneClick": false,

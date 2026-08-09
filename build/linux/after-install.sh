@@ -32,6 +32,12 @@
 PG_BINARY='/opt/Profy Glitch/profy-glitch'
 PG_SANDBOX='/opt/Profy Glitch/chrome-sandbox'
 PG_AA_PROFILE='/etc/apparmor.d/profy-glitch'
+PG_LINK='/usr/bin/profy-glitch'
+
+# `afterInstall` REPLACES electron-builder's stock postinst rather than appending to it,
+# so the one useful thing that script did -- the /usr/bin launcher symlink, the same way
+# VS Code ships /usr/bin/code -- has to be recreated here. Removed again by afterRemove.
+ln -sf "$PG_BINARY" "$PG_LINK"
 
 # Nothing to do on kernels without the userns restriction.
 [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = "1" ] || exit 0
