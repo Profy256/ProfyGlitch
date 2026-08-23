@@ -97,7 +97,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "sql.js": "^1.14.1",
+    "sql.js": "^1.14.2",
     "ws": "^8.20.0",
     "zod": "^4.4.3"
   },
